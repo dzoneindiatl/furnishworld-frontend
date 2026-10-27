@@ -18,7 +18,7 @@
                                          $priceData = getPriceByActiveVarientId($product->id, $activeVarientId);
                                          $buying_price = $priceData['buying_price'] ?? 0;
                                          $selling_price = $priceData['selling_price'] ?? 0;
-                                         $discount_product = $buying_price - $selling_price;
+                                         $discount_product = $buying_price - $selling_price; 
                                      }
                                      if (!empty($activeVarientId)) {
                                          $firstImage = getActiveFrontImg($product->id, $activeVarientId);
