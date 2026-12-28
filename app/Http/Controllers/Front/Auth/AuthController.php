@@ -50,162 +50,6 @@ class AuthController extends Controller
         }
     }
 
-    /*public function postLogin(Request $request)
-    {
-        $request->replace($this->arrayStripTags($request->all()));
-
-        $validator = Validator::make($request->all(), [
-            'email' => 'required|email',
-            'password' => 'required',
-        ], [
-            'email.required' => 'Email is required',
-            'password.required' => 'Password is required',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json([
-                'errors' => $validator->errors()
-            ], 422);
-        }
-
-        $user = User::where('email', $request->email)
-            ->where('user_role_id', config('constant.ROLE_ID.CUSTOMER_ROLE_ID'))
-            ->where('is_deleted', 0)
-            ->first();
-
-        if (!$user) {
-            return response()->json([
-                'message' => 'Email is not registered with Vasvi'
-            ], 404);
-        }
-
-        if (!Hash::check($request->password, $user->password)) {
-            return response()->json([
-                'message' => 'Email or password is incorrect'
-            ], 401);
-        }
-
-        if ($user->is_active == 0) {
-            return response()->json([
-                'message' => 'Your account is blocked. Please contact admin.'
-            ], 403);
-        }
-
-        if ($user->id == 1) {
-            return response()->json([
-                'message' => 'This account is not allowed to login here.'
-            ], 403);
-        }
-
-    
-        Auth::guard('customer')->login($user);
-        $cartItems = json_decode($request->cartItems, true);
-        $this->cartItems($cartItems);
-    
-        return response()->json([
-            'message' => 'Login successful',
-        ]);
-    }*/
-
-    // public function postLogin(Request $request)
-    // {
-    //     $request->replace($this->arrayStripTags($request->all()));
-
-    //     $validator = Validator::make($request->all(), [
-    //         'email' => 'required|email',
-    //         'password' => 'required',
-    //     ], [
-    //         'email.required' => 'Email is required',
-    //         'password.required' => 'Password is required',
-    //     ]);
-    //     if ($validator->fails()) {
-    //         // return response()->json([
-    //         //     'status' => false,
-    //         //     'errors' => $validator->errors()
-    //         // ], 422);
-    //         return Redirect::back()->withErrors($validator)->withInput();
-    //     }
-
-    //     $user = User::where('email', $request->email)
-    //         ->where('user_role_id', config('constant.ROLE_ID.CUSTOMER_ROLE_ID'))
-    //         ->where('is_deleted', 0)
-    //         ->first();
-
-    //     if (!$user) {
-    //         // return response()->json([
-    //         //     'status' => false,
-    //         //     'errors' => 'Email is not registered with Us'
-    //         // ], 404);
-    //         return Redirect::back()->withErrors('Email is not registered with Us')->withInput();
-    //     }
-
-    //     if (!Hash::check($request->password, $user->password)) {
-    //         // return response()->json([
-    //         //     'status' => false,
-    //         //     'errors' => 'Email or password is incorrect'
-    //         // ], 401);
-    //         return Redirect::back()->withErrors('Email or password is incorrect')->withInput();
-    //     }
-
-    //     if ($user->is_active == 0) {
-    //         // return response()->json([
-    //         //     'status' => false,
-    //         //     'errors' => 'Your account is blocked. Please contact admin.'
-    //         // ], 403);
-    //         return Redirect::back()->withErrors('Your account is blocked. Please contact admin.')->withInput();
-    //     }
-
-    //     if ($user->id == 1) {
-    //         // return response()->json([
-    //         //     'status' => false,
-    //         //     'errors' => 'This account is not allowed to login here.'
-    //         // ], 403);
-    //         return Redirect::back()->withErrors('This account is not allowed to login here.')->withInput();
-    //     }
-
-    //     if (is_null($user->email_verified_at) || $user->email_verified_at == '0000-00-00 00:00:00')
-    //     {
-    //         // return response()->json([
-    //         //     'status' => false,
-    //         //     'errors' => 'Your email is not verified'
-    //         // ], 403);
-    //         return Redirect::back()->withErrors('Your email is not verified')->withInput();
-    //     }
-
-    //     $remember = $request->has('remember');
-    //     $credentials = $request->only('email', 'password');
-
-    //     if (Auth::attempt($credentials, $remember)) {
-    //         // ✅ Store email in a cookie for 7 days (optional)
-    //         Cookie::queue('user_email', $request->email, 60 * 24 * 15); // 15 days
-    //         Cookie::queue('user_password', $request->password, 60 * 24 * 15); // 15 days
-    //         if ($remember) {
-    //             Cookie::queue('remember', true, 60 * 24 * 15); // Store for 15 days
-    //         }
-    //         Cookie::queue('auto_login', encrypt($user->id), 60 * 24 * 30); // 15 days
-
-    //         // Optional: If using a custom guard like 'customer'
-    //         $user = Auth::user();
-    //         Auth::guard('customer')->login($user);
-
-    //         // Handle cart items if present
-    //         if ($request->has('cartItems')) {
-    //             $cartItems = json_decode($request->cartItems, true);
-    //             $this->cartItems($cartItems); // Assuming this is a valid method
-    //         }
-
-    //         return Redirect::route('user.dashboard')->with('success', trans('Login successfully'));
-    //         return response()->json([
-    //             'status' => true,
-    //             'message' => 'Login successful',
-    //         ]);
-    //     }
-    //     return response()->json([
-    //         'status' => false,
-    //         'errors' => 'Invalid credentials',
-    //     ], 401);
-    // }
-
     public function postLogin(Request $request)
     {
         $request->replace($this->arrayStripTags($request->all()));
@@ -313,8 +157,13 @@ class AuthController extends Controller
                 $this->cartItems($cartItems);
             }
         }
-        return Redirect::route('user.dashboard')
-            ->with('success', trans('Login successfully'));
+        
+        $intendedUrl = session()->pull('url.intended');
+
+        // Redirect to the requested page, or dashboard as fallback.
+        return redirect()->to(
+            $intendedUrl ?: route('user.dashboard')
+        )->with('success', trans('Login successfully'));
     }
 
     private function cartItems($cartItems)
@@ -333,20 +182,20 @@ class AuthController extends Controller
             $valueIds = array_map('intval', $variantValueIds);
             $jsonCombo = json_encode($valueIds);
 
-            $combination = ProductVariantCombination::where('product_id', $item['productId'])
+            $combination = ProductVariantCombination::where('product_id', $item['product_id'])
                 ->where('combination_id', $jsonCombo)
                 ->first();
 
             if ($combination) {
                 $alreadyExists = Cart::where('user_id', Auth::guard('customer')->id())
-                    ->where('product_id', $item['productId'])
+                    ->where('product_id', $item['product_id'])
                     ->where('product_variant_combination_id', $combination->id)
                     ->exists();
 
                 if (!$alreadyExists) {
                     $insertData[] = [
                         'user_id'                        => Auth::guard('customer')->id(),
-                        'product_id'                     => $item['productId'],
+                        'product_id'                     => $item['product_id'],
                         'product_variant_combination_id' => $combination->id,
                         'quantity'                       => $item['quantity'],
                     ];
@@ -368,13 +217,13 @@ class AuthController extends Controller
             'email' => [
                 'required',
                 'email',
-                'unique:users,email', 
+                'unique:users,email', // assumes you're using the 'users' table
             ],
             'phone_number' => [
                 'required',
                 'numeric',
                 'digits:10',
-                'unique:users,phone_number', 
+                'unique:users,phone_number', // assumes you're using the 'users' table
             ],
             'referral' => [
                 'nullable',
@@ -480,7 +329,7 @@ class AuthController extends Controller
             //     'CUSTOMER_NAME' => $fullName,
             //     'OTP' => $otp,
             // ];
-            // $template = EmailHelper::getProcessedTemplate('verify-your-account', $data);
+            // $template = EmailHelper::getProcessedTemplate('email_verify', $data);
             // Mail::to($request->email)->send(new emailVerify($template['subject'], $template['body']));
             
             // Auth::guard('customer')->login(User::findOrFail($lastId));
@@ -591,11 +440,13 @@ class AuthController extends Controller
 
         $resetLink = url('/reset-password/' . $token . '?email=' . urlencode($user->email));
 
+        dd($resetLink);
+
         // Get dynamic template
 
         $data = [
-            'CUSTOMER_NAME' => $user->name,
-            'RESET_LINK'      => $resetLink,
+            'USER_NAME' => $user->name,
+            'RESET_PASSWORD_LINK' => $resetLink,
         ];
 
         $template = EmailHelper::getProcessedTemplate('forgot-password', $data);
@@ -604,6 +455,7 @@ class AuthController extends Controller
             ->send(new orderSuccessEmail($template['subject'], $template['body']));
 
         return back()->with('success', 'We have successfully sent reset password link to your email');
+
     }
 
     public function resetPassword($validate_string = null, Request $request)

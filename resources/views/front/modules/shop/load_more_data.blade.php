@@ -18,7 +18,7 @@
                                          $priceData = getPriceByActiveVarientId($product->id, $activeVarientId);
                                          $buying_price = $priceData['buying_price'] ?? 0;
                                          $selling_price = $priceData['selling_price'] ?? 0;
-                                         $discount_product = $buying_price - $selling_price; 
+                                         $discount_product = $buying_price - $selling_price;
                                      }
                                      if (!empty($activeVarientId)) {
                                          $firstImage = getActiveFrontImg($product->id, $activeVarientId);
@@ -27,7 +27,7 @@
                                      ?>
                                      <li class="product-item product">
                                          <div class="product-wrap">
-                                            <div class="product-image" data-product-id="{{ $product->id }}">
+                                             <div class="product-image" data-product-id="{{ $product->id }}">
                                                  <a href="{{ route('front-product.detail', ['product' => 'product', 'title' => productSlug($product->name) . '.html', 'sku' => $product->sku]) }}">
                                                      <div class="product-main-image">
                                                          <img src="{{ asset('uploads/products/' . $firstImage) }}"
@@ -53,6 +53,9 @@
                                                 @if(!$discountExist)
                                                     <div class="top-left-badge">New In</div>
                                                 @endif     
+                                                 
+                                             </div>
+                                             <div class="product-content">
                                                  <div class="product-options">
                                                     <div class="product-option-item">
                                                          {{-- <div class="product-option-title">Size</div> --}}
@@ -107,12 +110,23 @@
                                                          </div>
                                                      </div>
                                                  </div>
-                                             </div>
-                                             <div class="product-content">
-                                                 <h5 class="product-title">
-                                                     <a
+                                                 <div class="product-option-item">
+                                                    <h5 class="product-title">
+                                                         <a
                                                          href="{{ route('front-product.detail', ['product' => 'product', 'title' => productSlug($product->name) . '.html', 'sku' => $product->sku]) }}">{{ $product->name }}</a>
-                                                 </h5>
+                                                    </h5>
+                                                    <div class="product-wishlist wishlist">
+                                                         <span class="icon-top addtoWishList"
+                                                             data-product-id="{{ $product->id }}">
+                                                             @if (isset($isWishlisteddata))
+                                                                 <i
+                                                                     class="{{ in_array($product->id, $isWishlisteddata) ? 'fa-solid' : 'fa-regular' }} fa-heart"></i>
+                                                             @else
+                                                                 <i class="fa-regular fa-heart"></i>
+                                                             @endif
+                                                         </span>
+                                                    </div>
+                                                 </div>
                                                  <div class="product-price">
                                                      @if ($discount_product > 0)
                                                          <del>₹ {{ floor($buying_price) }}</del>
@@ -122,18 +136,7 @@
                                                         <span class="single-product-priceoff" id="discountShow">{{ $discountAmountText }}</span>
                                                     @endif 
                                                  </div>
-                                                 <div class="product-wishlist wishlist">
-                                                     <span class="icon-top addtoWishList"
-                                                         data-product-id="{{ $product->id }}">
-                                                         @if (isset($isWishlisteddata))
-                                                             <i
-                                                                 class="{{ in_array($product->id, $isWishlisteddata) ? 'fa-solid' : 'fa-regular' }} fa-heart"></i>
-                                                         @else
-                                                             <i class="fa-regular fa-heart"></i>
-                                                         @endif
-                                                     </span>
-                                                 </div>
-
+                                                
                                              </div>
                                          </div>
                                      </li>

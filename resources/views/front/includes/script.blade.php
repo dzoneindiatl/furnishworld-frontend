@@ -3,7 +3,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/OwlCarousel2/2.3.4/owl.carousel.min.js"></script>
 <script src="{{asset('assets/front/js/swiper-bundle.min.js')}}"></script>
 <script src="{{asset('assets/front/js/function.js')}}"></script>
-{{-- <script src="{{asset('assets/front/js/custom-home.js')}}"></script> --}}
 <script src="{{asset('assets/front/js/custom.js')}}"></script>   
 
 <script src="{{asset('assets/front/js/show-password.js')}}"></script>
@@ -86,7 +85,7 @@ $(document).on('click', '.product-color-option', function (e) {
             console.log('Variant image AJAX error:', xhr.responseText);
         }
     });
-});   
+}); 
 
 $(document).on('change', '#searchingproducts', function() {
     var searchValue = $(this).val();
@@ -562,6 +561,7 @@ $(document).on('submit', '#editProfileForm', function(e) {
                     $('#editAddressForm select[name="country"]').val(response.country);
                     $('#editAddressForm input[name="firstname"]').val(response.firstname);
                     $('#editAddressForm input[name="lastname"]').val(response.lastname);
+                    $('#editAddressForm input[name="email"]').val(response.email);
                     $('#editAddressForm input[name="address"]').val(response.address);
                     $('#editAddressForm input[name="landmark"]').val(response.landmark);
                     $('#editAddressForm input[name="addressSecond"]').val(response.addressSecond);

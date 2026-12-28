@@ -45,7 +45,7 @@
                                                                             class="fa-regular fa-map"></i> </div>
                                                                     <div class="contact-text">
                                                                         <h5 class="contact-title">Address</h5>
-                                                                        <p>Jaipur, Rajasthan 302033, India</p>
+                                                                        <p>{{ $invoiceSetting ? $invoiceSetting->address : '' }}</p>
                                                                     </div>
                                                                 </div>
                                                             </li>
@@ -55,7 +55,7 @@
                                                                             class="fa-solid fa-phone"></i> </div>
                                                                     <div class="contact-text">
                                                                         <h5 class="contact-title">Phone</h5>
-                                                                        <p><a href="tel:+91 9876543210">+91 9876543210</a>
+                                                                        <p><a href="tel:{{ $setting['Site.landline'] }}">{{ $setting['Site.landline'] }}</a>
                                                                         </p>
                                                                     </div>
                                                                 </div>
@@ -67,7 +67,7 @@
                                                                     </div>
                                                                     <div class="contact-text">
                                                                         <h5 class="contact-title">Mobile</h5>
-                                                                        <p><a href="tel:+91 9876543210">+91 9876543210</a>
+                                                                        <p><a href="tel:{{ $setting['Site.phone_number'] }}">{{ $setting['Site.phone_number'] }}</a>
                                                                         </p>
                                                                     </div>
                                                                 </div>
@@ -81,11 +81,11 @@
                                                                         <p>
                                                                             <span class="d-none d-md-block">
                                                                                 <a target="_blank"
-                                                                                    href="https://web.whatsapp.com/send?phone=+91-9876543210&amp;text=Hi, I had some queries.">+91-98765-43210</a>
+                                                                                    href="https://web.whatsapp.com/send?phone={{ $setting['Site.landline'] }}&amp;text=Hi, I had some queries.">{{ $setting['Site.landline'] }}</a>
                                                                             </span>
                                                                             <span class="d-md-none">
                                                                                 <a target="_blank"
-                                                                                    href="https://api.whatsapp.com/send?phone=+91-9876543210&amp;text=Hi, I had some queries.">+91-98765-43210</a>
+                                                                                    href="https://api.whatsapp.com/send?phone={{ $setting['Site.phone_number'] }}&amp;text=Hi, I had some queries.">{{ $setting['Site.phone_number'] }}</a>
                                                                             </span>
                                                                         </p>
                                                                     </div>
@@ -113,6 +113,7 @@
                                                     </div>
                                                     <!--contact-info-->
                                                     <div class="contact-page-map">
+                                                    <!--
                                                         <iframe
                                                             src="https://www.google.com/maps?q=Vimal+Handicraft,+Thukariyasar,+Sri+Dungargarh,+Bikaner,+Rajasthan+331803&output=embed"
                                                             width="850"
@@ -122,6 +123,20 @@
                                                             loading="lazy"
                                                             referrerpolicy="no-referrer-when-downgrade">
                                                         </iframe>
+                                                    -->
+                                                        @if (isset($invoiceSetting->address) && !empty($invoiceSetting->address))
+                                                            <iframe
+                                                                title="Delivery address map"
+                                                                src="https://www.google.com/maps?q={{ urlencode($invoiceSetting->address) }}&output=embed"
+                                                                width="100%"
+                                                                height="300"
+                                                                style="border: 0;"
+                                                                loading="lazy"
+                                                                referrerpolicy="no-referrer-when-downgrade">
+                                                            </iframe>
+                                                        @else
+                                                            <p>Address is not available on the map.</p>
+                                                        @endif 
                                                     </div>
                                                 </div>
                                                 <div

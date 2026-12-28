@@ -28,7 +28,8 @@ use Redirect, Session, Config, DB, Response, Str;
 use App\Models\ProductVariantCombinationImage;
 use App\Models\Contact;
 use App\Models\RefundRequest;
-
+use App\Models\InvoiceSetting;
+use App\Models\Setting;
 
 
 class DashboardController extends Controller
@@ -737,7 +738,7 @@ class DashboardController extends Controller
 
     public function myPurchaseDetail(Request $request , $orderId)
     {
-        $orderDetails = Order::with('items', 'items.productGraphics')->where('id', $orderId)->where('user_id', Auth::guard('customer')->user()->id)->first();
+         $orderDetails = Order::with('items', 'items.productGraphics')->where('id', $orderId)->where('user_id', Auth::guard('customer')->user()->id)->first();
         return view('front.modules.dashboard.mypurchasedetail', compact('orderDetails'));
     }
 
@@ -772,7 +773,7 @@ class DashboardController extends Controller
                     'data' => $count
                 ]);
             } else {
-                  $wishlistData = Wishlist::where('user_id', auth()->guard('customer')->user()->id)
+                $wishlistData = Wishlist::where('user_id', auth()->guard('customer')->user()->id)
                     ->get();
                  return view('front.modules.dashboard.wishlist', compact('wishlistData'));
             }
@@ -789,7 +790,9 @@ class DashboardController extends Controller
 
     public function contactwithus(Request $request)
     {
-        return view('front.modules.dashboard.contactwithus');
+        $setting = Setting::whereIn('key', ['Site.phone_number','Site.landline'])->pluck('value','key');
+        $invoiceSetting = InvoiceSetting::where('is_active', 1)->first();
+        return view('front.modules.dashboard.contactwithus', compact('setting', 'invoiceSetting'));
     }
 
     public function contactSuggestionSave(Request $request)

@@ -51,6 +51,7 @@ class UserAddress extends Model
         $add[$type . '_customer_name'] = $address->name;
         $add[$type . '_last_name'] = $address->name;
         $add[$type . '_address'] = $address->address;
+        $add[$type . '_landmark'] = $address->landmark;
         $add[$type . '_city'] = $address->city->name;
         $add[$type . '_pincode'] = $address->postal_code;
         $add[$type . '_state'] = $address->state->name;

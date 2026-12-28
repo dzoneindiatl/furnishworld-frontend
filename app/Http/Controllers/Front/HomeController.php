@@ -83,7 +83,7 @@ class HomeController extends Controller
         }
         
         $categoryId = $MainCategory->pluck('id'); 
-        $featureSubCategory=Category::with('parentcategory:id,slug')->select('id','slug','name','image','parent_id')->where('is_featured',1)->whereIn('parent_id',$categoryId)->where('is_active',1)->get(); 
+        $featureSubCategory = Category::with('parentcategory:id,slug')->select('id','slug','name','image','parent_id')->where('is_featured',1)->whereIn('parent_id',$categoryId)->where('is_active',1)->get(); 
         
         $modernLiving1 = $MainCategory->take(2);
         $modernLiving2 = $MainCategory->skip(2)->take(2);  
@@ -100,7 +100,7 @@ class HomeController extends Controller
         $childCategory = Category::with(['parentcategory:id,parent_id,slug,name', 'parentcategory.parentcategory:id,slug,name'])->select('id','slug','name','image','image2','image3','thumbnail_image','parent_id')->whereIn('parent_id',$subCategoryId)->where('is_active',1)->where('is_deleted',0)->get();
 
         foreach($childCategory as $ch){
-            $livingProduct[$ch->id] = Product::select('name','selling_price','sku')->where('main_child_category_id',$ch->id)->where('is_active',1)->where('is_deleted',0)->get(); 
+            $livingProduct[$ch->id] = Product::select('name','selling_price','sku')->where('main_child_category_id',$ch->id)->where('is_active',"1")->where('is_deleted',0)->get(); 
             $ch->lowest_selling_price = $livingProduct[$ch->id]->min('selling_price');
             $lowestProduct = $livingProduct[$ch->id]
                 ->sortBy('selling_price')
@@ -114,8 +114,8 @@ class HomeController extends Controller
         $allProduct = [];
      
         $testimonials = Testimonial::where(['is_active' => 1])->get();
-        $new_arrivals_product = Product::where('is_new_arrivals', 1)->where("is_deleted",  0)->where(['is_active' => 1])->where(['is_new_arrivals' => true, 'draf' => false])->orderBy('id', 'desc')->get();   
-        $trendingProduct = Product::select('id','name','sku','slug','discount','discount_type','buying_price')->where('trending', 1)->where("is_deleted",  0)->where(['is_active' => "1"])->where(['trending' => true, 'draf' => false])->orderBy('id', 'desc')->get();   
+        $new_arrivals_product = Product::where('is_new_arrivals', 1)->where("is_deleted",  0)->where(['is_active' => "1"])->where(['is_new_arrivals' => true])->orderBy('id', 'desc')->get();   
+        $trendingProduct = Product::select('id','name','sku','slug','discount','discount_type','selling_price','buying_price')->where('trending', 1)->where("is_deleted",  0)->where(['is_active' => "1"])->where(['trending' => true])->orderBy('id', 'desc')->get();   
         $trendingProduct->each(function ($product) {
             $product->primary_variant_value = null;
             foreach ($product->productVariants as $productVariant) {
@@ -171,8 +171,18 @@ class HomeController extends Controller
                     }
                 }
             }
-        }); 
-        return view('front.modules.home.index', compact('best_seller_products','ActiveCoupon','homeSlider','MainCategory','testimonials',  'new_arrivals_product','allProduct', 'isWishlisteddata', 'referralCode','featureSubCategory','refreshYourRoom','modernLiving1','modernLiving2','modernLiving3','productGallery','childCategory','subCategory','trendingProduct'));
+        });
+
+        $coupon_list = Coupon::where('is_active', 1)
+            ->where(function ($query) {
+                $query->whereNull('end_date')
+                    ->orWhere('end_date', '>=', now());
+            })
+            ->get();
+        
+        return view('front.modules.home.index', compact('best_seller_products','ActiveCoupon','homeSlider','MainCategory','testimonials',  'new_arrivals_product',
+            'allProduct', 'isWishlisteddata', 'referralCode','featureSubCategory','refreshYourRoom','modernLiving1','modernLiving2','modernLiving3',
+            'productGallery','childCategory','subCategory','trendingProduct', 'coupon_list'));
     }
     public function indexNew()
     {
@@ -276,7 +286,6 @@ class HomeController extends Controller
             return Product::where('is_new_arrivals', 1)
                 ->where('is_active', 1)
                 ->where('is_deleted', 0)
-                ->where('draf', false)
                 ->orderByDesc('id')
                 ->limit(12)
                 ->get();
@@ -286,7 +295,6 @@ class HomeController extends Controller
             return Product::where('best_seller', 1)
                 ->where('is_active', 1)
                 ->where('is_deleted', 0)
-                ->where('draf', false)
                 ->orderByDesc('id')
                 ->limit(12)
                 ->get();
@@ -319,7 +327,7 @@ class HomeController extends Controller
     {
         $new_arrivals_product = Product::where('is_new_arrivals', 1)
             ->where("is_deleted", 0)
-            ->where(['is_new_arrivals' => true, 'draf' => false])
+            ->where(['is_new_arrivals' => true])
             ->where('main_category_id', $categoryId)
             ->with(['product_main_images', 'productVariants.variantValues.variant_value', 'productVariants.variantValues.first_image'])->orderBy('id', 'desc')
             ->get();
@@ -381,7 +389,7 @@ class HomeController extends Controller
                 return response()->json(['error' => 'Missing required data'], 422);
             }
 
-            $combination = ProductVariantCombination::select('price', 'selling_price', 'sku', 'discount', 'discount_type','qty')
+            $combination = ProductVariantCombination::select('id', 'price', 'selling_price', 'sku', 'discount', 'discount_type','qty')
                 ->where('product_id', $productId)
                 ->where('combination_id', json_encode($skuIds))
                 ->first();
@@ -612,13 +620,12 @@ class HomeController extends Controller
 
 
     public function productListing(Request $request, $path)
-    {   
-        $segments = array_values(array_filter(explode('/', $path)));
-    
+    {
+          $segments = array_values(array_filter(explode('/', $path)));
+        
         $category = null;
         $subCategory = null;
         $subChildCategory = null;
-        
         if(count($segments) === 1){
             $category = Category::whereNull('parent_id')->where('slug', $segments[0])->firstOrFail();
         }
@@ -641,7 +648,7 @@ class HomeController extends Controller
         $grandParent = '';
 
         $DB = Product::select('id','name','slug','buying_price','selling_price','discount','discount_type','sku')->where('is_deleted', 0)
-            ->where('is_active', "1"); 
+            ->where('is_active', "1");
         $hasCategoryFilter = $request->filled('category_id') || $request->filled('sub_category_id') ||  $request->filled('sub_child_category_id');
         if (!$hasCategoryFilter) {
 
@@ -793,32 +800,28 @@ class HomeController extends Controller
             ->where('is_deleted', 0)
             ->get();
         $variantColor = VariantValue::whereIn('variant_id',$variants->pluck('id'))->get();
-
         $results->each(function ($product) {
-            $product->primary_variant_value = null;
             foreach ($product->productVariants as $productVariant) {
+
                 foreach ($productVariant->variantValues as $variantValue) {
+
                     $variantValueId = $variantValue->variant_value_id;
-                    // Variant icon/image
+
                     $graphics = ProductGraphics::where('product_id', $product->id)
                         ->where('variant_id', $variantValueId)
                         ->where('is_variant_icon', 1)
                         ->first();
 
                     $variantValue->variant_image = $graphics->graphic ?? null;
-                    // Primary variant
-                    if ((int) $variantValue->is_main === 1) {
-                        $product->primary_variant_value = $variantValue;
-                    }
                 }
             }
         });
-
         $user = Auth::guard('customer')->user();
+
         if ($user) {
             $isWishlisteddata =Wishlist::where('user_id',$user->id)->pluck('product_id')->toArray();
         }
-
+         
         if ($request->ajax()) {
             return response()->json([
                 'html' => view('front.modules.shop.load_more_data',compact('results','isWishlisteddata','totalResults','category','grandParent','parent','categoriesData','variants','attributes','limit','allSubCategory','AllMainCategory','variantColor','path'))->render(),
@@ -1015,6 +1018,8 @@ class HomeController extends Controller
         $productChildCat = '';
         $user = Auth::guard('customer')->user();
         $product = Product::where('sku', $sku)->first();
+        $contactNumber = Setting::whereIn('key', ['Site.phone_number'])->value('value');
+       
         if ($user) {
 
             RecentlyViewed::updateOrCreate(
@@ -1042,12 +1047,14 @@ class HomeController extends Controller
 
         $productDetailId = explode(',',$productcat->product_detail_manager); 
         $productDetailManager = ProductDetailManager::whereIn('id',$productDetailId)->select('id','section_name','content','order')->orderBy('order','asc')->get(); 
-        $productSubCat = Category::where('id', $product->main_sub_category_id)->first(); 
         
+        $productSubCat = Category::where('id', $product->main_sub_category_id)->first();
         $productChildCat = Category::where('id', $product->main_child_category_id)->first();
         
-        // $productreview = Product::with(['reviews.user'])->where('sku', $sku)->where('is_active', 1)->first();
-        // $reviews = $productreview->reviews()->latest()->get();
+      
+
+        $productreview = Product::with(['reviews.user'])->where('sku', $sku)->where('is_active', "1")->first();
+        $reviews = $productreview->reviews()->latest()->get();
         $productVariantSpecification = ProductVariantSpecialization::where('product_id',$product->id)->get(); 
 
         $productvariants = ProductVariant::with([
@@ -1101,7 +1108,7 @@ class HomeController extends Controller
             ->get();
 
         $productVarientCom = ProductVariantCombination::where('product_id', $product->id)->get();
-        $bestproduct = Product::where('best_seller', 1)->where('is_active', 1)->where("is_deleted",  0)->where(['best_seller' => true, 'draf' => false])->orderBy('id', 'desc')->get();
+        $bestproduct = Product::where('best_seller', 1)->where('is_active', "1")->where("is_deleted",  0)->where(['best_seller' => true])->orderBy('id', 'desc')->get();
         $releatedProduct = Product::with(['productVariants.variantValues.first_image'])->where('is_active', 1)->whereIn('id', [$product->related_products])->get();
         
         $returnexchangeProduct = Setting::where('id', 28)->first();
@@ -1124,7 +1131,7 @@ class HomeController extends Controller
 
         if ($user) {
 
-            $recentlyViewedProducts = Product::with(['productVariants.variantValues.first_image'])->where('is_active', 1)->whereIn(
+            $recentlyViewedProducts = Product::with(['productVariants.variantValues.first_image'])->where('is_active', "1")->whereIn(
                 'id',
                 RecentlyViewed::where('user_id', $user->id)
                     ->orderBy('updated_at', 'desc')
@@ -1135,7 +1142,7 @@ class HomeController extends Controller
 
             $recentIds = session()->get('recently_viewed', []);
 
-            $recentlyViewedProducts = Product::with(['productVariants.variantValues.first_image'])->where('is_active', 1)->whereIn('id', $recentIds)->where('id', '!=', $product->id)->get();
+            $recentlyViewedProducts = Product::with(['productVariants.variantValues.first_image'])->where('is_active', "1")->whereIn('id', $recentIds)->where('id', '!=', $product->id)->get();
         } 
 
         if ($user) {
@@ -1147,108 +1154,115 @@ class HomeController extends Controller
                 ->pluck('product_id')
                 ->toArray();
         }
-        $best_seller_products = Product::where('best_seller', 1)->where('is_active', 1)->orderBy('id', 'desc')->get();
-
+        $best_seller_products = Product::where('best_seller', 1)->where('is_active', "1")->orderBy('id', 'desc')->get();
         $facebook = Setting::select('id','value')->where('key','Social.facebook')->first();
         $instagram = Setting::select('id','value')->where('key','Social.instagram')->first(); 
         $pinterst = Setting::select('id','value')->where('key','Social.pinterest')->first(); 
         $youtube = Setting::select('id','value')->where('key','Social.youtube')->first(); 
         $twitter = Setting::select('id','value')->where('key','Social.twitter')->first();        
-
-        // 'reviews', 'productreview',
-        return view('front.modules.shop.product-detail', compact('product','productChildCat', 'productcat', 'productSubCat', 'productvariants', 'related_products', 'bestproduct', 'releatedProduct', 'returnexchangeProduct', 'contactDetails', 'productVarientCom', 'isWishlisted', 'isWishlisteddata', 'categoryTaxes',  'recentlyViewedProducts','productVariantSpecification','facebook','instagram','pinterst','youtube','twitter','productDetailManager', 'best_seller_products'));
+       
+      
+        return view('front.modules.shop.product-detail', compact('product', 'contactNumber', 'productChildCat', 'productcat', 'productSubCat', 'productvariants', 'related_products', 'bestproduct', 'releatedProduct', 'returnexchangeProduct', 'contactDetails', 'productVarientCom', 'isWishlisted', 'isWishlisteddata', 'categoryTaxes', 'productreview', 'recentlyViewedProducts','productVariantSpecification','facebook','instagram','pinterst','youtube','twitter','productDetailManager', 'best_seller_products'));
     }
+/*
+  public function viewBag()
+{
+    try {
+        $isWishlisted = [];
+        $cartItems = [];
 
-    public function viewBag()
-    {       
-        try {
-            $isWishlisted = [];
-            $cartItems = [];
+        $user = Auth::guard('customer')->user();
 
-            if (auth()->guard('customer')->check()) {
-                $userId = auth()->guard('customer')->user()->id;
-                $cartRecords = Cart::where('user_id', $userId)->get();
-                 
-                foreach ($cartRecords as $cart) {
-                    $product = Product::select('id','name','slug','buying_price','selling_price')->where('id',$cart->product_id)->first();
-                    if ($product) {
-                        $cartItems[] = [
-                            'product' => $product,
-                            'quantity' => $cart->quantity,
-                            'card_id' => $cart->id 
-                        ];
-                    }
+        if ($user) {
+            $cartRecords = Cart::where('user_id', $user->id)->get();
+
+            foreach ($cartRecords as $cartRecord) {
+                $product = Product::select(
+                    'id',
+                    'name',
+                    'slug',
+                    'buying_price',
+                    'selling_price'
+                )->find($cartRecord->product_id);
+
+                if ($product) {
+                    $cartItems[] = [
+                        'product' => $product,
+                        'quantity' => $cartRecord->quantity,
+                        'card_id' => $cartRecord->id,
+                    ];
                 }
             }
-            $user = Auth::guard('customer')->user();
-            if ($user) {
-                $isWishlisted = Wishlist::where('user_id', $user->id)
-                    ->pluck('product_id')
-                    ->toArray();
-            }
-        
-             $bestproduct = Product::where('best_seller', 1)->where("is_deleted",  0)->where(['best_seller' => true, 'draf' => false])->orderBy('id', 'desc')->get();
-             $recentViewproduct = RecentlyViewed::with('product')->get(); 
-     
-            $cart = Cart::with('product')
-                    ->where('user_id', Auth::guard('customer')->id())
-                    ->get();
 
-                $cart->each(function ($cartItem) {
+            $isWishlisted = Wishlist::where('user_id', $user->id)
+                ->pluck('product_id')
+                ->toArray();
+        }
 
-                $combinationIds = json_decode($cartItem->product_variant_combination_id,true);
+        $bestproduct = Product::where('best_seller', 1)
+            ->where('is_deleted', 0)
+            ->where('draf', false)
+            ->orderByDesc('id')
+            ->get();
 
-                
-                $combination = ProductVariantCombination::find(
-                    $cartItem->product_variant_combination_id
+        $recentViewproduct = RecentlyViewed::with('product')->get();
+
+        $cart = $user
+            ? Cart::with('product')
+                ->where('user_id', $user->id)
+                ->get()
+            : collect();
+
+        $cart->each(function ($cartItem) {
+            // Assumes this column stores the combination record's ID.
+            $combination = ProductVariantCombination::find(
+                $cartItem->product_variant_combination_id
+            );
+
+            $product = $cartItem->product;
+            $selectedVariants = [];
+
+            if ($combination && $combination->combination_id) {
+                $combinationIds = json_decode(
+                    $combination->combination_id,
+                    true
                 );
-                $selectedVariants = [];
 
-                if ($combination && $combination->combination_id) {
-                    $combinationIds = json_decode($combination->combination_id,true);
-
-                    info("----combination ids----", [
-                        $combinationIds
-                    ]);
-
-                    foreach ($combinationIds as $variantValueId) {
-
-                        $variantValue = VariantValue::with('variant')
-                            ->find($variantValueId);
-
-                        info("---------variantValue---------", [
-                            $variantValue
-                        ]);
-
-                        if ($variantValue && $variantValue->variant) {
-
-                            $selectedVariants[
-                                strtolower($variantValue->variant->name)
-                            ] = $variantValue->name;
-                        }
-                    }
+                foreach (is_array($combinationIds) ? $combinationIds : [] as $variantValueId) {
+                    $variantValue = VariantValue::with('variant')
+                        ->find($variantValueId);
 
                     if ($variantValue && $variantValue->variant) {
-
                         $selectedVariants[
                             strtolower($variantValue->variant->name)
                         ] = $variantValue->name;
                     }
                 }
+            }
 
-                $cartItem->selectedVariants = $selectedVariants;
-                $cartItem->sku = $combination->sku ; 
-                $cartItem->image = $cartItem->product->images['first']; 
-                $cartItem->productType = $cartItem->product->product_type; 
-                $cartItem->sellingPrice = $combination->selling_price ?? 0;
-                $cartItem->discountAmount = $combination->discount ?? 0;
-                $cartItem->discountType = $combination->discount_type ?? '';
-                $cartItem->quantity = $cartItem->quantity ?? 1;
-                $cartItem->price = $combination->price ?? 0; 
-                $cartItem->name = $cartItem->product->name; 
-                $productCategoryId = $cartItem->product->main_category_id ?? 0;
-                $categoryTaxes = CategoryTax::where('category_taxes.category_id', $productCategoryId ?? 0)
-                ->leftJoin('taxes', 'taxes.id', '=', 'category_taxes.tax_id')
+            $cartItem->selectedVariants = $selectedVariants;
+            $cartItem->sku = $combination?->sku ?? '';
+            $cartItem->image = data_get($product?->images, 'first');
+            $cartItem->productType = $product?->product_type ?? '';
+            $cartItem->sellingPrice = $combination?->selling_price ?? 0;
+            $cartItem->discountAmount = $combination?->discount ?? 0;
+            $cartItem->discountType = $combination?->discount_type ?? '';
+            $cartItem->quantity = $cartItem->quantity ?? 1;
+            $cartItem->price = $combination?->price ?? 0;
+            $cartItem->name = $product?->name ?? 'Unavailable product';
+
+            $productCategoryId = $product?->main_category_id ?? 0;
+
+            $categoryTaxes = CategoryTax::where(
+                'category_taxes.category_id',
+                $productCategoryId
+            )
+                ->leftJoin(
+                    'taxes',
+                    'taxes.id',
+                    '=',
+                    'category_taxes.tax_id'
+                )
                 ->select(
                     'category_taxes.id',
                     'category_taxes.category_id',
@@ -1258,41 +1272,227 @@ class HomeController extends Controller
                     'taxes.tax_to',
                     'taxes.tax_rate'
                 )
-                ->get()->toArray();
+                ->get()
+                ->toArray();
 
-                $taxPrice = 0;
-                $taxOption = '';
-                $taxType = '';
-                $taxId = ""; 
-                $taxRate = "" ; 
-                
-                foreach ($categoryTaxes as $tax) {
-                        $taxOption = $tax['tax_option'] ?? '';
-                        $taxType = $tax['tax_type'] ?? '';
-                        $taxId = $tax['id'] ?? '';
-                        $taxRate = $tax['tax_rate'] ?? '';
-                    if ($taxOption === 'inclusive' && $taxType === 'flat') {
-                        $flatTax = (float) ($tax->tax ?? 0);
-                        $quantity = (int) ($cartItem->quantity ?? 1);
-                        $taxPrice += $flatTax * $quantity;
-                    }
+            $taxPrice = 0;
+            $taxOption = '';
+            $taxType = '';
+            $taxId = '';
+            $taxRate = '';
+
+            foreach ($categoryTaxes as $tax) {
+                $taxOption = $tax['tax_option'] ?? '';
+                $taxType = $tax['tax_type'] ?? '';
+                $taxId = $tax['id'] ?? '';
+                $taxRate = $tax['tax_rate'] ?? '';
+
+                if ($taxOption === 'inclusive' && $taxType === 'flat') {
+                    // Assumes tax_rate stores the flat tax amount.
+                    $flatTax = (float) ($tax['tax_rate'] ?? 0);
+                    $quantity = (int) ($cartItem->quantity ?? 1);
+
+                    $taxPrice += $flatTax * $quantity;
                 }
+            }
 
-                $cartItem->tax_price = $taxPrice;
-                $cartItem->tax_option = $taxOption;
-                $cartItem->tax_type = $taxType;
-                $cartItem->tax_id = $taxId; 
-                $cartItem->tax_rate = $taxRate ; 
-                $cartItem->rawTaxArr = $categoryTaxes;
-                
-            });
+            $cartItem->tax_price = $taxPrice;
+            $cartItem->tax_option = $taxOption;
+            $cartItem->tax_type = $taxType;
+            $cartItem->tax_id = $taxId;
+            $cartItem->tax_rate = $taxRate;
+            $cartItem->rawTaxArr = $categoryTaxes;
+        });
 
-            return view('front.modules.products.viewbag', compact('cartItems', 'bestproduct', 'isWishlisted','recentViewproduct','cart'));
-        } catch (\Exception $e) {
-            Log::error($e);
-            return redirect()->back()->with(['error' => 'Unable to load cart', 'error_msg' => $e->getMessage()]);
-        }
+        return view(
+            'front.modules.products.viewbag',
+            compact(
+                'cartItems',
+                'bestproduct',
+                'isWishlisted',
+                'recentViewproduct',
+                'cart'
+            )
+        );
+    } catch (\Throwable $e) {
+        Log::error('Cart page failed', [
+            'message' => $e->getMessage(),
+            'file' => $e->getFile(),
+            'line' => $e->getLine(),
+        ]);
+
+        return redirect()->back()->with(
+            'error',
+            'Unable to load cart. Please try again.'
+        );
     }
+}
+*/
+
+
+public function viewBag()
+{
+    try {
+        $isWishlisted = [];
+        $cartItems = [];
+
+        $user = Auth::guard('customer')->user();
+
+        if ($user) {
+            $isWishlisted = Wishlist::where('user_id', $user->id)
+                ->pluck('product_id')
+                ->toArray();
+        }
+
+        // Fetch complete cart records with their related products
+        $cart = $user
+            ? Cart::with('product')
+                ->where('user_id', $user->id)
+                ->get()
+            : collect();
+
+        foreach ($cart as $cartItem) {
+            $product = $cartItem->product;
+
+            $combination = ProductVariantCombination::with('variant_images')->find(
+                $cartItem->product_variant_combination_id
+            );
+            
+            // Get selected variant values
+            $selectedVariants = [];
+
+            if ($combination && $combination->combination_id) {
+                $combinationIds = json_decode(
+                    $combination->combination_id,
+                    true
+                );
+ 
+                foreach (
+                    is_array($combinationIds) ? $combinationIds : []
+                    as $variantValueId
+                ) {
+                    $variantValue = VariantValue::with('variant')
+                        ->find($variantValueId);
+
+                    if ($variantValue && $variantValue->variant) {
+                        $selectedVariants[
+                            strtolower($variantValue->variant->name)
+                        ] = $variantValue->name;
+                    }
+   
+                    if (!$product) {
+                        continue;
+                    }
+
+                    $variantImage = ProductGraphics::where('product_id', $product->id)
+                        ->where('variant_id', $variantValueId)
+                        ->where('status', 1)
+                        ->where('is_front', 1)
+                        ->value('graphic');
+                }
+            }
+
+            // Fetch category taxes
+            $categoryTaxes = CategoryTax::where(
+                'category_taxes.category_id',
+                $product?->main_category_id ?? 0
+            )
+                ->leftJoin(
+                    'taxes',
+                    'taxes.id',
+                    '=',
+                    'category_taxes.tax_id'
+                )
+                ->select(
+                    'category_taxes.id',
+                    'category_taxes.category_id',
+                    'taxes.tax_type',
+                    'taxes.tax_option',
+                    'taxes.tax_from',
+                    'taxes.tax_to',
+                    'taxes.tax_rate'
+                )
+                ->get()
+                ->toArray();
+
+            $taxPrice = 0;
+            $taxOption = '';
+            $taxType = '';
+            $taxId = '';
+            $taxRate = '';
+
+            foreach ($categoryTaxes as $tax) {
+                $taxOption = $tax['tax_option'] ?? '';
+                $taxType = $tax['tax_type'] ?? '';
+                $taxId = $tax['id'] ?? '';
+                $taxRate = $tax['tax_rate'] ?? '';
+
+                if (
+                    $taxOption === 'inclusive' &&
+                    $taxType === 'flat'
+                ) {
+                    $taxPrice += (float) ($tax['tax_rate'] ?? 0)
+                        * (int) ($cartItem->quantity ?? 1);
+                }
+            }
+
+            // Attach all selected and calculated data to the cart item
+            $cartItem->selectedVariants = $selectedVariants;
+            $cartItem->sku = $combination?->sku ?? '';
+            $cartItem->image = $variantImage ?? data_get($product?->images, 'first');
+            $cartItem->productType = $product?->product_type ?? '';
+            $cartItem->sellingPrice = $combination?->selling_price
+                ?? $product?->selling_price
+                ?? 0;
+            $cartItem->discountAmount = $combination?->discount ?? 0;
+            $cartItem->discountType = $combination?->discount_type ?? '';
+            $cartItem->price = $combination?->price
+                ?? $product?->buying_price
+                ?? 0;
+            $cartItem->name = $product?->name ?? 'Unavailable product';
+            $cartItem->tax_price = $taxPrice;
+            $cartItem->tax_option = $taxOption;
+            $cartItem->tax_type = $taxType;
+            $cartItem->tax_id = $taxId;
+            $cartItem->tax_rate = $taxRate;
+            $cartItem->rawTaxArr = $categoryTaxes;
+
+            // Keep the entire Cart model, including product and cart fields
+            $cartItems[] = $cartItem;
+        }
+
+        $bestproduct = Product::where('best_seller', 1)
+            ->where('is_deleted', 0)
+            ->where('draf', false)
+            ->orderByDesc('id')
+            ->get();
+
+        $recentViewproduct = RecentlyViewed::with('product')->get();
+
+        return view(
+            'front.modules.products.viewbag',
+            compact(
+                'cartItems',
+                'bestproduct',
+                'isWishlisted',
+                'recentViewproduct',
+                'cart'
+            )
+        );
+
+    } catch (\Throwable $e) {
+        Log::error('Cart page failed', [
+            'message' => $e->getMessage(),
+            'file' => $e->getFile(),
+            'line' => $e->getLine(),
+        ]);
+
+        return redirect()->back()->with(
+            'error',
+            'Unable to load cart. Please try again.'
+        );
+    }
+}
 
     public function subscribe(Request $request)
     {
@@ -1310,186 +1510,386 @@ class HomeController extends Controller
         ]);
     }
 
-    /*public function giftStore(Request $request)
-    {
-        $request->validate([
-            'resiver_name' => 'required|string|max:100',
-            'message'      => 'nullable|string|max:255',
-            'sender_name'  => 'required|string|max:100',
-        ]);
+public function checkoutBag(Request $request)
+{
+    try {
 
-        GiftWrap::create([
-            'receiver_name' => $request->resiver_name,
-            'message'       => $request->message,
-            'sender_name'   => $request->sender_name,
-        ]);
+        $cartItems = collect();
 
-        return back()->with('success', 'Gift details saved successfully!');
-    }*/
+        $userBillingAddress = collect();
+        $usershippingAddress = collect();
 
-    public function checkoutBag()
-    {
-        try {
+        $userRecord = null;
+        $userId = null;
+        $userwallet = null;
 
-            $cartItems = [];
-            $userBillingAddress = [];
-            $usershippingAddress = [];
-            $userRecord = null;
-            $userId = null;
+        $user = Auth::guard('customer')->user();
 
-            if (auth()->guard('customer')->check()) {
+        if ($user) {
 
-                $userId = auth()->guard('customer')->user()->id;
+            $userId = $user->id;
 
-                $buyNow = session('buy_now');
+            $userRecord = $user;
+            $userwallet = $user;
 
-                if (!empty($buyNow)) {
-                    $product = Product::select('id','name','slug','buying_price','selling_price')->where('id', $buyNow['product_id'])->first();
-                    if ($product) {
-                        $cartItems[] = [
-                            'product'  => $product,
-                            'quantity' => $buyNow['quantity'],
-                        ];
-                    }
+            // Billing addresses
+            $userBillingAddress = UserAddress::with([
+                'country',
+                'state',
+                'city'
+            ])
+                ->where('user_id', $userId)
+                ->where('type', 'billing')
+                ->orderByDesc('id')
+                ->get();
 
-                } else {
-                    $cartRecords = Cart::where('user_id',$userId)->get();
-                    foreach ($cartRecords as $cart) {
-                        $product = Product::select('id','name','slug','buying_price','selling_price')->where('id', $cart->product_id)->first();
-                        if ($product) {
-                            $cartItems[] = [
-                                'product'  => $product,
-                                'quantity' => $cart->quantity,
-                                'card_id'  => $cart->id
-                            ];
-                        }
-                    }
-                }
+            // Shipping addresses
+            $usershippingAddress = UserAddress::with([
+                'country',
+                'state',
+                'city'
+            ])
+                ->where('user_id', $userId)
+                ->where('type', 'shipping')
+                ->orderByDesc('id')
+                ->get();
+        }  
 
-                $userRecord = User::where('id',$userId)->first();
-                $userBillingAddress = UserAddress::with([
-                    'country',
-                    'state',
-                    'city'
-                ])
-                    ->where([
-                        'user_id' => $userId,
-                        'type'    => 'billing'
-                    ])
-                    ->orderBy('id', 'desc')
-                    ->get();
+        if ($request->query('checkout_type') === 'cart') {
+            $request->session()->forget('buy_now');
+        }
 
-                $usershippingAddress = UserAddress::with([
-                    'country',
-                    'state',
-                    'city'
-                ])
-                    ->where([
-                        'user_id' => $userId,
-                        'type'    => 'shipping'
-                    ])
-                    ->orderBy('id', 'desc')
-                    ->get();
+        $buyNow = $request->session()->get('buy_now');
+;
+        if (!empty($buyNow)) {
+            // Buy Now
+            $product = Product::find($buyNow['product_id']);
+
+            if (!$product) {
+
+                $request->session()->forget('buy_now');
+
+                return redirect()->back()->with(
+                    'error',
+                    'The selected product is no longer available.'
+                );
             }
 
-            $userwallet = User::where('id',$userId)->first();
-            $countries = Country::where('is_active',1)->pluck('name','id');
-            $states = State::where('country_id',101 )->where('is_active',1)->pluck('name','id');
-            $citys = City::where('is_active',1)->get();
-            $invoiceSetting = InvoiceSetting::first();
-            $cart = Cart::with('product')->where('user_id',Auth::guard('customer')->id())->get();
+            $combination = null;
 
-            $cart->each(function ($cartItem) {
-                $combination = ProductVariantCombination::find($cartItem->product_variant_combination_id);
-                info('----combination----',[$combination]);
-                $selectedVariants = [];
-                if ($combination &&$combination->primary_variant_value_id) {
-                    $variantValue = VariantValue::with('variant')->find($combination->primary_variant_value_id);
-                    info('---------variantValue---------',[$variantValue]);
+            // Get selected product combination
+            if (!empty($buyNow['product_variant_combination_id'])) {
+
+                $combination = ProductVariantCombination::where(
+                    'product_id',
+                    $product->id
+                )
+                    ->where(
+                        'id',
+                        $buyNow['product_variant_combination_id']
+                    )
+                    ->first();
+
+                if (!$combination) {
+
+                    $request->session()->forget('buy_now');
+
+                    return redirect()->back()->with(
+                        'error',
+                        'The selected product variant is no longer available.'
+                    );
+                }
+            }
+
+            $item = new Cart();
+
+            $item->id = null;
+            $item->user_id = $userId;
+            $item->product_id = $product->id;
+            $item->quantity = max(
+                1,
+                (int) ($buyNow['quantity'] ?? 1)
+            );
+
+            $item->product_variant_combination_id =
+                $combination?->id;
+
+            // Set product relationship
+            $item->setRelation('product', $product);
+
+            // Set variant relationship
+            $item->setRelation(
+                'productVariantCombination',
+                $combination
+            );
+
+            $item->checkout_type = 'buy_now';
+
+            $cartItems->push($item);
+        
+        } else {
+
+            /*
+            |--------------------------------------------------------------------------
+            | NORMAL CART CHECKOUT
+            |--------------------------------------------------------------------------
+            */
+
+            if ($userId) {
+
+                $cartItems = Cart::with([
+                    'product',
+                    'productVariantCombination'
+                ])
+                    ->where('user_id', $userId)
+                    ->get();
+
+            } else {
+
+                // Guest cart can be handled separately if required.
+                $cartItems = collect();
+            }
+        }
+
+        foreach ($cartItems as $cartItem) {
+            $product = $cartItem->product;
+            
+            if (!$product) {
+
+                $cartItem->name = 'Unavailable product';
+                $cartItem->image = 'default.png';
+
+                continue;
+            }
+
+            $combination = $cartItem->productVariantCombination
+                ?? null;
+            
+            $variantImage = null;
+            $selectedVariants = [];
+
+            $combinationIds = [];
+
+            if ($combination && $combination->combination_id) {
+
+                $combinationIds = json_decode(
+                    $combination->combination_id,
+                    true
+                );
+
+                $combinationIds = is_array($combinationIds)
+                    ? $combinationIds
+                    : [];
+
+                $variantValues = VariantValue::with('variant')
+                    ->whereIn('id', $combinationIds)
+                    ->get()
+                    ->keyBy('id');
+
+                foreach ($combinationIds as $variantValueId) {
+
+                    $variantValue = $variantValues->get(
+                        $variantValueId
+                    );
+
                     if ($variantValue && $variantValue->variant) {
+
                         $selectedVariants[
-                            strtolower(
-                                $variantValue->variant->name
-                            )
+                            strtolower($variantValue->variant->name)
                         ] = $variantValue->name;
                     }
                 }
 
-                $cartItem->selectedVariants = $selectedVariants;
-                $cartItem->sku = $combination?->sku ?? '';
-                $cartItem->productType = $cartItem->product_type;
-                $cartItem->sellingPrice = $combination?->selling_price ?? 0;
-                $cartItem->discountAmount = $combination?->discount ?? 0;
-                $cartItem->discountType = $combination?->discount_type ?? '';
-                $cartItem->quantity = $cartItem->quantity ?? 1;
-                $cartItem->price = $combination?->price ?? 0;
-                $cartItem->name = $cartItem->product?->name ?? '';
-                $cartItem->image = $cartItem->product->images['first']; 
+                /*
+                |--------------------------------------------------------------------------
+                | Variant image
+                |--------------------------------------------------------------------------
+                */
 
-                $productCategoryId = $cartItem->product?->main_category_id ?? 0;
-                $categoryTaxes = CategoryTax::where('category_taxes.category_id', $productCategoryId ?? 0)
-            ->leftJoin('taxes', 'taxes.id', '=', 'category_taxes.tax_id')
-            ->select(
-                'category_taxes.id',
-                'category_taxes.category_id',
-                'taxes.tax_type',
-                'taxes.tax_option',
-                'taxes.tax_from',
-                'taxes.tax_to',
-                'taxes.tax_rate'
-            )
-            ->get()->toArray();
-               
-                $taxPrice = 0;
-                $taxOption = '';
-                $taxType = '';
-                $taxId = ""; 
-                $taxRate = "" ; 
-                
-                foreach ($categoryTaxes as $tax) {
-                        $taxOption = $tax['tax_option'] ?? '';
-                        $taxType = $tax['tax_type'] ?? '';
-                        $taxId = $tax['id'] ?? '';
-                        $taxRate = $tax['tax_rate'] ?? '';
-                    if ($taxOption === 'inclusive' && $taxType === 'flat') {
-                        $flatTax = (float) ($tax->tax ?? 0);
-                        $quantity = (int) ($cartItem->quantity ?? 1);
-                        $taxPrice += $flatTax * $quantity;
-                    }
-                }
-
-                $cartItem->tax_price = $taxPrice;
-                $cartItem->tax_option = $taxOption;
-                $cartItem->tax_type = $taxType;
-                $cartItem->tax_id = $taxId; 
-                $cartItem->tax_rate = $taxRate ; 
-                $cartItem->rawTaxArr = $categoryTaxes;
-            });
-            return view(
-                'front.modules.products.checkout',
-                compact(
-                    'cartItems',
-                    'countries',
-                    'userBillingAddress',
-                    'usershippingAddress',
-                    'states',
-                    'userwallet',
-                    'invoiceSetting',
-                    'userRecord',
-                    'cart'
+                $variantImage = ProductGraphics::where(
+                    'product_id',
+                    $product->id
                 )
+                    ->whereIn('variant_id', $combinationIds)
+                    ->where('status', 1)
+                    ->where('is_front', 1)
+                    ->value('graphic');
+            }
+
+            $cartItem->selectedVariants = $selectedVariants;
+
+            /*
+            |--------------------------------------------------------------------------
+            | Product details
+            |--------------------------------------------------------------------------
+            */
+
+            $cartItem->sku = $combination?->sku
+                ?? $product->sku
+                ?? '';
+
+            $cartItem->productType = $product->product_type ?? '';
+
+            $cartItem->sellingPrice = $combination?->selling_price
+                ?? $product->selling_price
+                ?? 0;
+
+            $cartItem->discountAmount = $combination?->discount
+                ?? 0;
+
+            $cartItem->discountType = $combination?->discount_type
+                ?? '';
+
+            $cartItem->quantity = max(
+                1,
+                (int) ($cartItem->quantity ?? 1)
             );
 
-        } catch (\Exception $e) {
+            $cartItem->price = $combination?->price
+                ?? $product->buying_price
+                ?? 0;
 
-            Log::error($e);
+            $cartItem->name = $product->name
+                ?? 'Unavailable product';
 
-            return redirect()->back()->with([
-                'error'     => 'Unable to load cart',
-                'error_msg' => $e->getMessage()
-            ]);
+            /*
+            |--------------------------------------------------------------------------
+            | Product image
+            |--------------------------------------------------------------------------
+            */
+
+            $images = $product->images;
+
+            if (is_string($images)) {
+
+                $images = json_decode($images, true);
+            }
+
+            $cartItem->image = $variantImage
+                ?: data_get($images, 'first', 'default.png');
+
+            /*
+            |--------------------------------------------------------------------------
+            | Category taxes
+            |--------------------------------------------------------------------------
+            */
+
+            $productCategoryId = $product->main_category_id ?? 0;
+
+            $categoryTaxes = CategoryTax::where(
+                'category_taxes.category_id',
+                $productCategoryId
+            )
+                ->leftJoin(
+                    'taxes',
+                    'taxes.id',
+                    '=',
+                    'category_taxes.tax_id'
+                )
+                ->select(
+                    'category_taxes.id',
+                    'category_taxes.category_id',
+                    'taxes.tax_type',
+                    'taxes.tax_option',
+                    'taxes.tax_from',
+                    'taxes.tax_to',
+                    'taxes.tax_rate'
+                )
+                ->get()
+                ->toArray();
+
+            $taxPrice = 0;
+
+            $taxOption = '';
+            $taxType = '';
+            $taxId = '';
+            $taxRate = '';
+
+            foreach ($categoryTaxes as $tax) {
+
+                $taxOption = $tax['tax_option'] ?? '';
+                $taxType = $tax['tax_type'] ?? '';
+                $taxId = $tax['id'] ?? '';
+                $taxRate = $tax['tax_rate'] ?? '';
+
+                // Inclusive flat tax
+                if (
+                    $taxOption === 'inclusive' &&
+                    $taxType === 'flat'
+                ) {
+
+                    $flatTax = (float) ($tax['tax_rate'] ?? 0);
+
+                    $taxPrice += $flatTax * $cartItem->quantity;
+                }
+            }
+
+            $cartItem->tax_price = $taxPrice;
+
+            $cartItem->tax_option = $taxOption;
+            $cartItem->tax_type = $taxType;
+            $cartItem->tax_id = $taxId;
+            $cartItem->tax_rate = $taxRate;
+
+            $cartItem->rawTaxArr = $categoryTaxes;
         }
+
+        /*
+        |--------------------------------------------------------------------------
+        | 4. Checkout data
+        |--------------------------------------------------------------------------
+        */
+
+        $cart = $cartItems;
+
+        $countries = Country::where('is_active', 1)
+            ->pluck('name', 'id');
+
+        $states = State::where('country_id', 101)
+            ->where('is_active', 1)
+            ->pluck('name', 'id');
+
+        $citys = City::where('is_active', 1)->get();
+
+        $invoiceSetting = InvoiceSetting::first();
+
+        /*
+        |--------------------------------------------------------------------------
+        | 5. Return checkout view
+        |--------------------------------------------------------------------------
+        */
+
+        return view(
+            'front.modules.products.checkout',
+            compact(
+                'cartItems',
+                'cart',
+                'countries',
+                'userBillingAddress',
+                'usershippingAddress',
+                'states',
+                'citys',
+                'userwallet',
+                'invoiceSetting',
+                'userRecord'
+            )
+        );
+
+    } catch (\Throwable $e) {
+
+        Log::error('Checkout page failed', [
+            'message' => $e->getMessage(),
+            'file' => $e->getFile(),
+            'line' => $e->getLine(),
+        ]);
+
+        return redirect()->back()->with([
+            'error' => 'Unable to load cart',
+            'error_msg' => $e->getMessage(),
+        ]);
     }
+}
+
 
     public function dynamicPages(Request $request, $slug)
     {
@@ -1504,6 +1904,14 @@ class HomeController extends Controller
                 return view('front.modules.pages.faq', compact('faqs', 'relatedSubcategories', 'page'));
             }
             return redirect()->away($page->url);
+        }
+
+        if($slug == 'about-us') {
+            return view('front.modules.pages.about', compact('page'));
+
+        } else if($slug == 'contact-us') {
+            return view('front.modules.pages.contact', compact('page'));
+
         }
 
         return view('front.modules.pages.index', compact('page', 'relatedSubcategories'));
@@ -1562,22 +1970,6 @@ class HomeController extends Controller
         return view('front.order-confirm', compact('order'));
     }
 
-    /*public function productSearch(Request $request)
-    {
-        $query = $request->input('query');
-        $products = Product::where('name', 'LIKE', "%{$query}%")
-            ->take(6)
-            ->get();
-            
-            $categorys = Category::where('name', 'LIKE', "%{$query}%")
-            ->take(6)
-            ->get();
-        $html = view('front.modules.home.product-search', compact('products','categorys'))->render();
-
-        return response()->json(['html' => $html]);
-    }*/
-
-
     public function productSearch(Request $request)
     {
         $query = $request->input('query');
@@ -1609,8 +2001,6 @@ class HomeController extends Controller
 
         return response()->json(['html' => $html]);
     }
-
-
     public function viewAll(Request $request)
     {
         $query = $request->get('q'); // jo keyword search hua tha
@@ -1650,8 +2040,6 @@ class HomeController extends Controller
         $html = view('front.modules.home.product-search', compact('products', 'categorys', 'query'))->render();
         return response()->json(['html' => $html]);
     }
-
-
     public function variantStockCheck(Request $request)
     {
         $stock = ProductVariantCombination::where('product_id', $request->product_id)
@@ -1767,7 +2155,7 @@ class HomeController extends Controller
         $cart = Cart::where('id', $request->cartId)
             ->where('user_id', auth()->guard('customer')->id())
             ->first();
-
+            
         if (!$cart) {
             return response()->json([
                 'success' => false,
@@ -1780,6 +2168,96 @@ class HomeController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Product removed from cart'
+        ]);
+    }
+    
+    public function changeCartProductQuantity(Request $request) 
+    {
+        $cart = Cart::where('id', $request->cartId)
+            ->where('user_id', auth()->guard('customer')->id())
+            ->first();
+
+        $product = Product::where('id', $request->productId)->first();
+        
+        $quantity = $request->quantity;
+        $productVariantId = $request->productVariantId;
+
+        if ($cart) {
+
+            $cart->quantity = $quantity;
+            $cart->save();
+
+            $userCart = Cart::with(['product', 'productVariantCombination'])
+                ->leftJoin('products', 'products.id', '=', 'cart.product_id')
+                ->leftJoin('category_taxes', 'category_taxes.category_id', '=', 'products.main_category_id')
+                ->leftJoin('taxes', 'taxes.id', '=', 'category_taxes.tax_id')
+                ->where('cart.user_id', auth()->guard('customer')->id())
+                ->select(
+                    'cart.*',
+                    'products.main_category_id',
+                    'category_taxes.id as category_tax_id',
+                    'category_taxes.category_id',
+                    'taxes.tax_type',
+                    'taxes.tax_option',
+                    'taxes.tax_from',
+                    'taxes.tax_to',
+                    'taxes.tax_rate'
+                )
+                ->get();
+        } else if($product){
+            
+            $userCart = Product::with([
+                'productVariantCombination' => function ($query) use ($productVariantId) {
+                    $query->where('id', $productVariantId);
+                }
+            ])
+            ->leftJoin('product_variant_combinations', function ($join) use ($productVariantId) {
+                $join->on('product_variant_combinations.product_id', '=', 'products.id')
+                    ->where('product_variant_combinations.id', '=', $productVariantId);
+            })
+            ->leftJoin('category_taxes', 'category_taxes.category_id', '=', 'products.main_category_id')
+            ->leftJoin('taxes', 'taxes.id', '=', 'category_taxes.tax_id')
+            ->where('products.id', $request->productId)
+            ->select(
+                'products.*',
+                'product_variant_combinations.id as product_variant_combination_id',
+                'category_taxes.id as category_tax_id',
+                'category_taxes.category_id',
+                'taxes.tax_type',
+                'taxes.tax_option',
+                'taxes.tax_from',
+                'taxes.tax_to',
+                'taxes.tax_rate'
+            )
+            ->get()
+            ->map(function ($item) use ($quantity) {
+                return [
+                    'product_id' => $item->id,
+                    'product_variant_combination' => $item->productVariantCombination->first(),
+                    'quantity' => $quantity,
+                    'main_category_id' => $item->main_category_id,
+                    'category_tax_id' => $item->category_tax_id,
+                    'category_id' => $item->category_id,
+                    'tax_type' => $item->tax_type,
+                    'tax_option' => $item->tax_option,
+                    'tax_from' => $item->tax_from,
+                    'tax_to' => $item->tax_to,
+                    'tax_rate' => $item->tax_rate,
+                ];
+            });
+        }else {
+            return response()->json([
+                'success' => false,
+                'message' => 'Item not found'
+            ], 404);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Quantity updated',
+            'new_quantity' => $quantity,
+            'userCart' => $userCart,
+            'productVariantId' => $productVariantId
         ]);
     }
 

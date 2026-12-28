@@ -12,7 +12,7 @@
         product-details-page
     @endpush
     <section class="site-content">
-    {{--<div class="offer-banner">
+        {{--<div class="offer-banner">
             <div class="offer-banner-content">
                 <span class="offer-highlight">UPTO 70% OFF</span>
                 <span class="offer-divider">|</span>
@@ -58,6 +58,7 @@
                             <div class="single-product-details-wrap">
                                 <div class="single-product-details-left">
                                     <?php
+                                    $activeVarientId = '';
                                     if ($product->product_type == 1) {
                                         $firstImage = getActiveFrontImg($product->id, $product->id);
                                         $secondImage = getActiveBackImg($product->id, $product->id);
@@ -190,7 +191,6 @@
                                             <span class="single-product-priceoff"
                                                 id="discountShow">{{ $discountText }}</span>
                                         </div>
-
                                         <div class="single-product-summarycart">
                                             <form class="variations-form addcart" action="#" method="post">
                                                 <div class="single-product-attribute">
@@ -214,6 +214,7 @@
                                                                 <div class="attribute-wrap">
                                                                     <ul class="attribute-menu attribute-color">
                                                                         @foreach ($variant['variant_values'] as $k => $variantValue)
+
                                                                             @php
                                                                                 $isActive = false;
                                                                                 $image = $variantValue['image'] ? asset('uploads/products/' . $variantValue['image'],): asset('img/no-image.jpg');
@@ -250,84 +251,86 @@
                                                         @endforeach
                                                     @endif
                                                 </div>
+                                                @php 
+                                                    $combinationId = isset($product->productVariantCombination[0]->id) ? $product->productVariantCombination[0]->id : 0;
+                                                    $combinationQty = isset($product->productVariantCombination[0]->qty) ? $product->productVariantCombination[0]->qty : 0;
+                                                @endphp
+                                                @if ($productvariants)
+                                                    @foreach ($productvariants as $variant)
+                                                        @php
+                                                            $variant_value_id = collect($variant['variant_values'])
+                                                                    ->where('is_main', 1)
+                                                                    ->value('variant_value_id');
 
-                                                <div class="quantity-addcart-button">
-                                                    <div class="quantity">
-                                                        <label for="quantity"><strong>Qty :</strong></label>
-                                                        <div class="quantity-group">
-                                                            <a href="javascript:void(0)" class="dec qty-btn" data-action="decrease"></a>
-                                                            <input type="text" id="quantity" class="input-text qty"
-                                                                name="quantity" value="1" maxlength="{{ $product->qty }}" max="{{ $product->qty }}"> 
-                                                            <a href="javascript:void(0)" class="inc qty-btn" data-action="increase"></a>
+                                                            $combination = $product->productVariantCombination
+                                                                    ->first(function ($item) use ($variant_value_id) {
+                                                                        $combinationIds = json_decode($item->combination_id, true) ?? [];
+
+                                                                        return in_array((int) $variant_value_id, array_map('intval', $combinationIds));
+                                                                    });
+                                                                    
+                                                        @endphp
+                                                    @endforeach 
+                                                    
+                                                    @php
+                                                        $combinationId = $combination?->id;
+                                                        $combinationQty = $combination?->qty;
+                                                    @endphp 
+                                                    
+                                                @endif
+                                                                                              
+                                                <div class="out-of-stock-message" style="{{ $combinationQty <= 0 ? '' : 'display:none;' }}">
+                                                    <p class="error-msg" style="color: red;font-size: 16px;font-weight: bold; margin-bottom: 25px;">Out of Stock</p>
+                                                </div>
+                                                <div class="product-quantity" style="{{ $combinationQty <= 0 ? 'display:none;' : '' }}">
+                                                    <div class="quantity-addcart-button">
+                                                        <div class="quantity">
+                                                            <label for="quantity"><strong>Qty :</strong></label>
+                                                            <div class="quantity-group">
+                                                                <a href="javascript:void(0)" class="dec qty-btn" data-action="decrease"></a>
+                                                                <input type="text" id="quantity" class="input-text qty"
+                                                                    name="quantity" value="1" maxlength="{{ $combinationQty }}" max="{{ $combinationQty }}"> 
+                                                                <a href="javascript:void(0)" class="inc qty-btn" data-action="increase"></a>
+                                                            </div>
                                                         </div>
                                                     </div>
-                                                </div>
-                                                {{-- <div class="product-summary-button">
-                                                    <!--span class="varient_less_than_min_qty_notice"></span-->
-                                                    @if ($product->in_stock == '1')
-                                                        <button type="button" name="add"
-                                                            class="btn btn-primary detail-cart-btn me-3 addToCartBtn addToCartText"
-                                                            data-id="{{ $product->id }}"
-                                                            data-name="{{ $product->name }}"
-                                                            data-producttype="{{ $product->product_type }}"
-                                                            data-sku="{{ $product->sku }}"
-                                                            data-price="{{ $buying_price }}"
-                                                            data-salePrice="{{ $selling_price }}"
-                                                            data-discountType="Flat"
-                                                            data-discount="{{ $discount_product }}"
-                                                            data-tax-arr="{{ e(json_encode($categoryTaxes)) }}">
-                                                            Add To Cart
+                                                    <div class="product-action-buttons">
+
+                                                        <button type="button" class="add-cart-btn addToCartBtn addToCartText" data-id="{{ $product->id }}"
+                                                                data-name="{{ $product->name }}"
+                                                                data-productVariantCombinationId="{{ $combinationId }}"
+                                                                data-productVariantCombinationQTY="{{ $combinationQty }}"
+                                                                data-producttype="{{ $product->product_type }}"
+                                                                data-sku="{{ $product->sku }}"
+                                                                data-price="{{ $buying_price }}"
+                                                                data-salePrice="{{ $selling_price }}"
+                                                                data-discountType="Flat"
+                                                                data-discount="{{ $discount_product }}"
+                                                                data-tax-arr="{{ e(json_encode($categoryTaxes)) }}">
+                                                            <span class="btn-icon">
+                                                                <span class="material-symbols-outlined">shopping_bag</span>
+                                                            </span>
+                                                            <span class="btn-text">Add to Cart</span>
                                                         </button>
-                                                    @endif
-                                                    @if ($product->in_stock == '1')
-                                                        <button type="button"
-                                                            class="buy_now_button btn btn-primary buy-now-btn me-3 checkoutButton btn_place_order"
-                                                            id="buy_now_auto_add_to_cart" data-id="{{ $product->id }}"
-                                                            data-name="{{ $product->name }}"
-                                                            data-producttype="{{ $product->product_type }}"
-                                                            data-sku="{{ $product->sku }}"
-                                                            data-price="{{ $buying_price }}"
-                                                            data-salePrice="{{ $selling_price }}"
-                                                            data-discountType="Flat"
-                                                            data-discount="{{ $discount_product }}"
-                                                            data-image = "{{ $product->images['first'] }}"
-                                                            data-tax-arr="{{ e(json_encode($categoryTaxes)) }}">Buy
-                                                            Now</button>
-                                                    @endif
-                                                </div> --}}
-                                                <div class="product-action-buttons">
 
-                                                    <button type="button" class="add-cart-btn addToCartBtn addToCartText" data-id="{{ $product->id }}"
-                                                            data-name="{{ $product->name }}"
-                                                            data-producttype="{{ $product->product_type }}"
-                                                            data-sku="{{ $product->sku }}"
-                                                            data-price="{{ $buying_price }}"
-                                                            data-salePrice="{{ $selling_price }}"
-                                                            data-discountType="Flat"
-                                                            data-discount="{{ $discount_product }}"
-                                                            data-tax-arr="{{ e(json_encode($categoryTaxes)) }}">
-                                                        <span class="btn-icon">
-                                                            <span class="material-symbols-outlined">shopping_bag</span>
-                                                        </span>
-                                                        <span class="btn-text">Add to Cart</span>
-                                                    </button>
-
-                                                    <button type="button" class="buy-now-btn" id="buy_now_auto_add_to_cart" data-id="{{ $product->id }}"
-                                                            data-name="{{ $product->name }}"
-                                                            data-producttype="{{ $product->product_type }}"
-                                                            data-sku="{{ $product->sku }}"
-                                                            data-price="{{ $buying_price }}"
-                                                            data-salePrice="{{ $selling_price }}"
-                                                            data-discountType="Flat"
-                                                            data-discount="{{ $discount_product }}"
-                                                            data-image = "{{ $product->images['first'] }}"
-                                                            data-tax-arr="{{ e(json_encode($categoryTaxes)) }}">
-                                                        <span class="btn-text">Buy Now</span>
-                                                        <span class="btn-icon">
-                                                            <i class="fa fa-arrow-right"></i>
-                                                        </span>
-                                                    </button>
-
+                                                        <button type="button" class="buy-now-btn" id="buy_now_auto_add_to_cart" data-id="{{ $product->id }}"
+                                                                data-name="{{ $product->name }}"
+                                                                data-productVariantCombinationId="{{ $combinationId }}"
+                                                                data-productVariantCombinationQTY="{{ $combinationQty }}"
+                                                                data-producttype="{{ $product->product_type }}"
+                                                                data-sku="{{ $product->sku }}"
+                                                                data-price="{{ $buying_price }}"
+                                                                data-salePrice="{{ $selling_price }}"
+                                                                data-discountType="Flat"
+                                                                data-discount="{{ $discount_product }}"
+                                                                data-image = "{{ $product->images['first'] }}"
+                                                                data-tax-arr="{{ e(json_encode($categoryTaxes)) }}">
+                                                            <span class="btn-text">Buy Now</span>
+                                                            <span class="btn-icon">
+                                                                <i class="fa fa-arrow-right"></i>
+                                                            </span>
+                                                        </button>
+                                                    </div>
                                                 </div>
                                             </form>
                                             <div class="delevery-main-txt">
@@ -368,6 +371,8 @@
                                                     </div>
                                                 </div>
                                             </div>
+                                            
+                                            {{--
                                             <div class="save-extra-offers">
                                                 <h5>Save Extra with Below Offers</h5>
                                                 <div class="save-extra-offers-txt">
@@ -406,11 +411,10 @@
                                                             </div>
 
                                                         </div>
-
                                                     </div>
-
                                                 </div>
                                             </div>
+                                            --}}
 
                                             <div class="product-benefit-summery">
                                                 <ul class="product-benefit-items">
@@ -419,7 +423,7 @@
                                                             <div class="product-benefit-icon"><img
                                                                     src="{{ asset('assets/front/tejap/images/icon-return.svg') }}"
                                                                     alt="" /></div>
-                                                            <p class="product-benefit-title">15 Day Returns</p>
+                                                            <p class="product-benefit-title">24/7 Support</p>
                                                         </div>
                                                     </li>
                                                     <li><span class="product-benefit-wrap">
@@ -472,7 +476,7 @@
                                                                 d="M12.3203 26.3553C14.7331 30.6652 18.041 34.4132 22.0227 37.3486C23.8152 38.738 25.8547 39.7774 28.0339 40.412C28.1882 40.4408 28.3314 40.4816 28.4857 40.5104C29.249 40.6766 30.0394 40.6746 30.8013 40.5044C31.5633 40.3342 32.2785 40.0001 32.8968 39.5254C32.9093 39.5175 32.9206 39.5078 32.9302 39.4966C33.4225 39.1065 33.9355 38.7431 34.4671 38.4081C34.8367 38.1677 35.2155 37.9151 35.582 37.6532C35.975 37.4142 36.3129 37.0951 36.5736 36.717C36.8343 36.3388 37.012 35.9099 37.095 35.4585C37.1781 35.007 37.1646 34.543 37.0555 34.0968C36.9464 33.6506 36.7441 33.2322 36.4618 32.869L33.197 28.1232C32.9621 27.7373 32.6501 27.4035 32.2805 27.1426C31.9109 26.8817 31.4915 26.6992 31.0484 26.6065C30.5988 26.5348 30.1395 26.5534 29.6975 26.6611C29.2556 26.7689 28.8398 26.9636 28.4746 27.2339L25.641 29.1674C25.4443 28.9996 25.2382 28.844 25.0429 28.7061C24.8141 28.5387 24.5939 28.3599 24.3832 28.1703C22.3646 26.2499 20.6723 24.0156 19.3726 21.5548C18.7381 20.4145 18.2578 19.1956 17.9442 17.93C18.6773 17.4814 19.376 17.0001 20.0506 16.5266C20.2892 16.3579 20.5345 16.1905 20.7798 16.0231C21.1701 15.7794 21.5079 15.4608 21.7734 15.0858C22.039 14.7108 22.227 14.2869 22.3268 13.8386C22.398 13.3828 22.3763 12.9171 22.2631 12.4695C22.1499 12.0219 21.9474 11.6015 21.6677 11.2333L20.0491 8.88047C19.8586 8.60367 19.6805 8.33615 19.4999 8.06294C19.1437 7.52791 18.771 6.97757 18.3932 6.47347C18.1475 6.09819 17.8294 5.77529 17.4574 5.52362C17.0853 5.27194 16.6669 5.09652 16.2263 5.00758C15.3264 4.86113 14.4051 5.0718 13.6601 5.59443L10.7029 7.61676C9.64943 8.31973 8.88963 9.3815 8.56573 10.6034C8.1356 12.4066 8.11285 14.283 8.4991 16.0972C9.16288 19.7117 10.4561 23.1834 12.3203 26.3553ZM10.1665 11.0423C10.3909 10.1964 10.9189 9.46237 11.6504 8.97893L14.5953 6.97528C14.9766 6.69562 15.4522 6.57452 15.9218 6.63752C16.1489 6.6914 16.3628 6.79036 16.5508 6.9285C16.7387 7.06664 16.8969 7.24111 17.0156 7.44146C17.3862 7.93722 17.7259 8.44818 18.0945 8.9925C18.2781 9.26804 18.4686 9.54484 18.6564 9.8264L20.2821 12.1788C20.4349 12.3684 20.5485 12.5862 20.6164 12.8197C20.6842 13.0533 20.7048 13.2978 20.6772 13.5392C20.6158 13.7743 20.5082 13.9949 20.3607 14.1881C20.2131 14.3814 20.0285 14.5435 19.8176 14.6651C19.5722 14.8325 19.3256 15.0067 19.0803 15.1741C18.343 15.6831 17.651 16.1657 16.9043 16.6118L16.8641 16.6392C16.6263 16.781 16.4392 16.9936 16.3289 17.247C16.2186 17.5003 16.1907 17.7819 16.2492 18.0521C16.2454 18.0724 16.2565 18.0884 16.2598 18.1083C16.6007 19.5914 17.1531 21.0185 17.9 22.346C19.2854 24.9692 21.0934 27.3485 23.2519 29.3888C23.5046 29.6167 23.769 29.8313 24.0443 30.0315C24.2731 30.1989 24.4932 30.3778 24.7039 30.5673L24.7693 30.6215C24.948 30.7665 25.1595 30.866 25.3854 30.9114C25.5742 30.9406 25.767 30.932 25.9523 30.8862C26.1377 30.8404 26.3121 30.7583 26.4652 30.6447L29.417 28.6231C29.6038 28.4781 29.8176 28.3713 30.046 28.309C30.2745 28.2467 30.5131 28.23 30.7482 28.26C30.9736 28.3155 31.1853 28.4162 31.3704 28.5559C31.5555 28.6957 31.71 28.8716 31.8246 29.0729L35.1018 33.828C35.2612 34.0147 35.3765 34.2348 35.4389 34.4719C35.5014 34.709 35.5094 34.957 35.4625 35.1975C35.4155 35.4379 35.3148 35.6647 35.1677 35.8609C35.0207 36.0571 34.8311 36.2177 34.6131 36.3308C34.2775 36.5775 33.9292 36.8078 33.5593 37.0498C32.984 37.4145 32.4283 37.809 31.8944 38.2316C31.461 38.5633 30.9595 38.7959 30.4255 38.9127C29.8915 39.0296 29.3381 39.0278 28.8045 38.9076C28.6909 38.8864 28.5705 38.8639 28.4679 38.8308C26.4972 38.2486 24.6537 37.3017 23.0341 36.0395C19.2397 33.2469 16.0881 29.6779 13.7913 25.5726C12.0231 22.5628 10.7918 19.2708 10.1521 15.8432C9.79917 14.2612 9.80407 12.6212 10.1665 11.0423Z"
                                                                 fill="#1f583a"></path>
                                                         </svg>
-                                                        <span class="need-call-txt">Call Us<b>+91-1234567890</b></span>
+                                                        <span class="need-call-txt">Call Us<b>{{ $contactNumber }}</b></span>
                                                     </a>
                                                 </div>
                                             </div>
@@ -685,7 +689,10 @@
                                                 $tabname = Str::snake(str_replace('&', 'and', $manager->section_name)); 
                                             @endphp 
                                             @if($manager->section_name != "Specification")
-                                                @php  $tabNameArray[] = $tabname; @endphp 
+                                                @php  
+                                                    $tabNameArray[] = $tabname; 
+                                                    $managerContent[] = $manager->content;
+                                                @endphp 
                                                 <button class="product-tab-btn @if($i == 1) active @endif" data-tab="{{ $tabname }}">
                                                     {{ $manager->section_name }}
                                                 </button>
@@ -695,29 +702,29 @@
                                     </div>
 
                                     <div class="product-tab-content active" id="{{ $tabNameArray[0] ?? ""}}">
-                                       {!! $product->content_2 ?? "" !!}
+                                       {!! !empty($managerContent[0]) ? $managerContent[0] : ($product->content_2 ?? '') !!}
                                     </div>
 
                                     <div class="product-tab-content" id="{{ $tabNameArray[1] ?? "" }}">
-                                        {!! $product->content_3 ?? "" !!}
+                                        {!! !empty($managerContent[1]) ? $managerContent[1] : ($product->content_3 ?? '') !!}
 
                                     </div>
 
                                     <div class="product-tab-content" id="{{ $tabNameArray[2] ?? "" }}">
-                                        {!! $product->content_4 ?? "" !!}
+                                        {!! !empty($managerContent[2]) ? $managerContent[2] : ($product->content_4 ?? '') !!}
                                     </div>
 
                                     <div class="product-tab-content" id="{{ $tabNameArray[3] ?? "" }}">
-                                        {!! $product->content_5 ?? "" !!}
+                                        {!! !empty($managerContent[3]) ? $managerContent[3] : ($product->content_5 ?? '') !!}
 
                                     </div>
 
                                     <div class="product-tab-content" id="{{ $tabNameArray[4] ?? "" }}">
-                                        {!! $product->content_6 ?? "" !!}
+                                        {!! !empty($managerContent[4]) ? $managerContent[4] : ($product->content_6 ?? '') !!}
                                     </div>
 
                                     <div class="product-tab-content" id="{{ $tabNameArray[5] ?? "" }}">
-                                         {!! $product->content_7 ?? "" !!}
+                                         {!! !empty($managerContent[5]) ? $managerContent[5] : ($product->content_7 ?? '') !!}
                                     </div>
 
                                     <div class="product-tab-content" id="reviews">
@@ -1737,7 +1744,30 @@
             }    
         </script>
         <script>
+           // Quantity Button plus minus		 
+            $(".qty-btn").off('click.changeQuantity').on('click.changeQuantity', function(e) {
+                console.log('Quantity button clicked');
+                e.preventDefault();
+                e.stopPropagation();	
+                let oldValue = $('.qty').val(),
+                    newVal = 1;
+                let totalinvent = $('.qty').attr('maxlength');	
+                if($(this).hasClass('inc')) {
+                if(parseInt(oldValue) < parseInt(totalinvent)) {
+                newVal = parseInt(oldValue) + 1;
+                }
+                }
+                else if(oldValue > 1) {
+                newVal = parseInt(oldValue) - 1;
+                }
+
+                $(".qty").val(newVal);	
+                
+            });
+
+            /*
             $(document).on('click', '.qty-btn', function () {
+                console.log('Quantity button clicked----------');
                 const input = $(this).siblings('.qty');
                 let qty = parseInt(input.val()) || 1;
                 const maxQty = parseInt(input.attr('max')) || 1;
@@ -1757,6 +1787,8 @@
                     }
                 }
             });
+            */
+
             $(document).on('input', '.qty', function () {
                 let qty = parseInt($(this).val()) || 1;
                 const maxQty = parseInt($(this).attr('max')) || 1;
@@ -2281,25 +2313,58 @@
             
         </script>
     @endif
+        
     <script>
-        var checkoutUrl = "{{ route('front-product.checkoutBag') }}";
-        var goTocartUrl = "{{ route('product.viewBag') }}"; 
-        $(document).ready(function() {
-            $("#buy_now_auto_add_to_cart").click(function() {
-                localStorage.setItem('oldCartItems', JSON.stringify([]));
+        $(document).on('click', '#buy_now_auto_add_to_cart', async function () {
 
-                var oldCartItems = localStorage.getItem('cartItems') || '[]';
-                console.log("---------my old cart--------", oldCartItems);
-                localStorage.setItem('oldCartItems', oldCartItems);
-                localStorage.setItem('isBuyNow', '1');
-                localStorage.setItem('cartItems', JSON.stringify([]));
+            const button = $(this);
 
-                setTimeout(() => {
-                    $(".addToCartBtn").trigger("click");
-                    window.location.href = checkoutUrl;
-                }, 1000);
+            if (button.prop('disabled')) {
+                return;
+            }
+
+            button.prop('disabled', true);
+
+            try {
+
+                const selectedVariants = getSelectedVariants([], false);
+
+                const response = await fetch("{{ route('front-product.buyNow') }}", {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Accept": "application/json",
+                        "X-CSRF-TOKEN": "{{ csrf_token() }}"
+                    },
+                    body: JSON.stringify({
+                        product_id: button.data("id"),
+                        quantity: parseInt($("#quantity").val(), 10) || 1,
+                        selected_variants: selectedVariants
+                    })
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    showFlashMessage(result.message || "Unable to start checkout.");
+                    return;
+                }
+
+                window.location.assign(result.redirect_url);
+            
+            } catch (error) {
+
+                    console.error('Buy Now Error:', error);
+
+                    showFlashMessage("Something went wrong. Please try again.");
+
+                } finally {
+
+                    button.prop('disabled', false);
+
+                }
             });
-        });
     </script>
     <script>
         $(document).ready(function() {
@@ -2372,6 +2437,12 @@
 
             });
         }
+    </script>
+    <script>
+        $(document).ready(function () {
+           // $('.out-of-stock-message').hide();
+           // $('.product-quantity').hide();
+        });
     </script>
 
 @endpush

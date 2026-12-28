@@ -5,7 +5,7 @@
         <div class="hero_slider">
             <div class="slides">
                 @foreach ($homeSlider as $slider)
-                    <div class="slide">
+                    <div class="slide {{ $slider->device_type == 2 ? 'mobile-slide' : 'desktop-slide' }}">
                         <a href="@if(isset($slider->redirection_url) && !empty($slider->redirection_url)){{ $slider->redirection_url }}@else#@endif">
                             <img src="{{ url('uploads/banners/' . ($slider->media_url ?? '')) }}" alt="Hero Slide 1">
                         </a>
@@ -16,76 +16,89 @@
     </section>
 
     <!-- OFFER -->
-    <div class="pt-60">
-        <section class="fw_offer_strip">
+    @if(count($coupon_list) > 0)
+    <section class="fw_offer_strip pt-60">
             <div class="container">
+                <div class="row">
+                    <div class="col-md-6">
+                <div class="fw_offer_grid coupon_slider">
+                    @foreach($coupon_list as $coupon)
+                        @php 
+                            $couponName = $coupon->name;
+                            $statrtDate = \Carbon\Carbon::parse($coupon->start_date);
+                            $endDate = \Carbon\Carbon::parse($coupon->end_date);
+                            $today = \Carbon\Carbon::now();
+                            $daysRemaining = $endDate->diffInDays($today);
+                            $hoursRemaining = $endDate->diffInHours($today) % 24;
+                            $minutesRemaining = $endDate->diffInMinutes($today) % 60;
+                            $secondsRemaining = $endDate->diffInSeconds($today) % 60;
+                        @endphp
+                        <div class="swiper-slide">
+                            <div class="left-column ">
+                                <div class="fw_offer_box fw_countdown_box">
+                                    <span class="fw_offer_label">{{ $couponName }} <span>SALE</span></span>
 
-                <div class="fw_offer_grid">
-
-                    <div class="left-column">
-                        <!-- Countdown  $ActiveCoupon->end_date-->
-                        <div class="fw_offer_box fw_countdown_box">
-                            <span class="fw_offer_label">FLASH <span>SALE</span></span>
-
-                            <div class="fw_timer">
-                                <div><strong id="days">00</strong><span>Days</span></div>
-                                <div><strong id="hours">00</strong><span>Hrs</span></div>
-                                <div><strong id="minutes">00</strong><span>Mins</span></div>
-                                <div><strong id="seconds">00</strong><span>Secs</span></div>
+                                    <div class="fw_timer">
+                                        <div><strong id="days">{{ sprintf('%02d', $daysRemaining) }}</strong><span>Days</span></div>
+                                        <div><strong id="hours">{{ sprintf('%02d', $hoursRemaining) }}</strong><span>Hrs</span></div>
+                                        <div><strong id="minutes">{{ sprintf('%02d', $minutesRemaining) }}</strong><span>Mins</span></div>
+                                        <div><strong id="seconds">{{ sprintf('%02d', $secondsRemaining) }}</strong><span>Secs</span></div>
+                                    </div>
+                                </div>
+                                <div class="right-column">
+                                    <!-- Features -->
+                                    <div class="fw_offer_box fw_features">
+                                        <div class="fw_feature">
+                                            <div class="feature_icon">
+                                                <span class="material-symbols-outlined">local_shipping</span>
+                                            </div>
+                                            <p>Free Delivery</p>
+                                        </div>
+                                        <div class="fw_feature">
+                                            <div class="feature_icon">
+                                                <span class="material-symbols-outlined">verified_user</span>
+                                            </div>
+                                            <p>Warranty</p>
+                                        </div>
+                                        <div class="fw_feature">
+                                            <div class="feature_icon">
+                                                <span class="material-symbols-outlined">workspace_premium</span>
+                                            </div>
+                                            <p>Premium Quality</p>
+                                        </div>
+                                        <div class="fw_feature">
+                                            <div class="feature_icon">
+                                                <span class="material-symbols-outlined">support_agent</span>
+                                            </div>
+                                            <p>24/7 Support</p>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
-                        <div class="right-column">
-                            <!-- Features -->
-                            <div class="fw_offer_box fw_features">
-                                <div class="fw_feature">
-                                    <div class="feature_icon">
-                                        <span class="material-symbols-outlined">local_shipping</span>
-                                    </div>
-                                    <p>Free Delivery</p>
-                                </div>
-                                <div class="fw_feature">
-                                    <div class="feature_icon">
-                                        <span class="material-symbols-outlined">verified_user</span>
-                                    </div>
-                                    <p>Warranty</p>
-                                </div>
-                                <div class="fw_feature">
-                                    <div class="feature_icon">
-                                        <span class="material-symbols-outlined">workspace_premium</span>
-                                    </div>
-                                    <p>Premium Quality</p>
-                                </div>
-                                <div class="fw_feature">
-                                    <div class="feature_icon">
-                                        <span class="material-symbols-outlined">support_agent</span>
-                                    </div>
-                                    <p>24/7 Support</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Animated Ads -->
-                    @php
-                        $images = json_decode($ActiveCoupon->image, true);
-                    @endphp
-
-                    @if (!empty($images))
-                        @foreach ($images as $image)
-                            <div class="fw_ads_one">
-                                <img src="{{ url('uploads/coupon/' . $image) }}" alt="">
-                            </div>
-                        @endforeach
-                    @endif
+                    @endforeach
                 </div>
+                </div>
+                <div class="col-md-6">
+                <div class="fw_ads_one_">
+                    <img src="{{ asset('assets/images/offer-img.png') }}" alt="">
+                </div></div></div>
             </div>
         </section>
-    </div>
-
+    @endif
     <!-- category -->
     <section class="fw_categories pt-60">
         <div class="container">
-
+            <div class="text-center">
+                <span class="fw_subtitle">Curated Collections</span>
+                <h2 class="fw_title">
+                Shop by categories
+                </h2>
+                <p class="fw_content">
+                    Discover handcrafted furniture collections
+                    designed to elevate every corner of your home.
+                </p>
+            </div>
             <div class="fw_category_grid">
                 @if (!empty($featureSubCategory))
                     @foreach ($featureSubCategory->take(14) as $category)
@@ -112,11 +125,10 @@
                     <span class="fw_subtitle">Curated Collections</span>
                     <h2 class="fw_title">
                         Refresh <br>
-                        Your Room
+                        Your Bedroom
                     </h2>
                     <p class="fw_content">
-                        Discover handcrafted furniture collections
-                        designed to elevate every corner of your home.
+                        Explore our exclusive furniture collections, crafted with elegance and comfort to transform your home into a beautiful living space.
                     </p>
                     <div class="fw_refresh_arrows">
                         <button class="fw_prev_01">
@@ -142,7 +154,7 @@
                                     </a>
                                 </div>
                                 <h3>{{ $category->name }}</h3>
-                                <a href="{{ route('category.show', $category->slug) }}" class="btn">
+                                <a href="{{ route('category.show',['path' => $category->parentCategory->slug.'/'.$category->slug]) }}" class="btn">
                                     Shop Now
                                 </a>
                             </div>
@@ -156,7 +168,6 @@
     <!-- BEST SELLER -->
     <section class="fw_product_section pt-60">
         <div class="container-fluid">
-
             <div class="fw_section_head">
                 <h2>Best Seller</h2>
                 <div class="fw_refresh_arrows">
@@ -170,26 +181,28 @@
                 </div>
             </div>
 
-            <div class="best_seller">
+             <div class="best_seller">
                 <!-- Product -->
                 @foreach ($best_seller_products as $bestseller)
                     <div class="product-card">
                         <div class="product-image" data-product-id="{{ $bestseller->id }}">
-                            <div class="product-main-image">
-                                <img src="{{ $bestseller->images['first'] }}" class="main-image" alt="">
-                            </div>
-                            <div class="product-hover-image">
-                                <img src="{{ $bestseller->images['second'] }}" class="hover-image" alt="">
-                            </div>
+                            <a href="{{ env('WEBSITE_URL') . 'product/product/' . productSlug($bestseller->name) . '.html/' .$bestseller->sku }}"> 
+                                <div class="product-main-image">
+                                    <img src="{{ $bestseller->images['first'] }}" class="main-image" alt="">
+                                </div>
+                                <div class="product-hover-image">
+                                    <img src="{{ $bestseller->images['second'] }}" class="hover-image" alt="">
+                                </div>
+                            </a>
+                            
                         </div>
-
                         <div class="hover-panel">
                             <div class="hover-content">
                                 <div class="product-options">
                                     <div class="product-option-item">
                                          
                                         <div class="product-addtocart-button">
-                                            <a href="@if(!empty($bestseller->sku)){{ route('front-product.detail', ['product' => 'product','title' =>productSlug($bestseller->name).'.html', 'sku' => $bestseller->sku]) }} @endif" class="product-addtocart">
+                                            <a href="{{ env('WEBSITE_URL') . 'product/product/' . productSlug($bestseller->name) . '.html/' .$bestseller->sku }}" class="product-addtocart">
                                                  <div class="icon-cart-pro">
                                                     <svg fill="#fff" height="20px" width="20px" version="1.1" id="Capa_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 483.1 483.1" xml:space="preserve">
                                                          <path d="M434.55,418.7l-27.8-313.3c-0.5-6.2-5.7-10.9-12-10.9h-58.6c-0.1-52.1-42.5-94.5-94.6-94.5s-94.5,42.4-94.6,94.5h-58.6 c-6.2,0-11.4,4.7-12,10.9l-27.8,313.3c0,0.4,0,0.7,0,1.1c0,34.9,32.1,63.3,71.5,63.3h243c39.4,0,71.5-28.4,71.5-63.3 C434.55,419.4,434.55,419.1,434.55,418.7z M241.55,24c38.9,0,70.5,31.6,70.6,70.5h-141.2C171.05,55.6,202.65,24,241.55,24z M363.05,459h-243c-26,0-47.2-17.3-47.5-38.8l26.8-301.7h47.6v42.1c0,6.6,5.4,12,12,12s12-5.4,12-12v-42.1h141.2v42.1 c0,6.6,5.4,12,12,12s12-5.4,12-12v-42.1h47.6l26.8,301.8C410.25,441.7,389.05,459,363.05,459z"></path>
@@ -243,19 +256,20 @@
                     </div>
                 @endforeach
             </div>
+            
         </div>
     </section>
-   
+{{--
+// Based on client demand, temporarily hiding the subcategory section. Uncomment the below code to enable it again.  
     <section class="fw_subcategories pt-60">
         <div class="container-fluid">
             <div class="text-center">
                 <span class="fw_subtitle">Sub Category</span>
                 <h2 class="fw_title">
-                    Crafted For Modern Living
+                    Explore our collection
                 </h2>
                 <p class="fw_content">
-                    Discover handcrafted furniture collections
-                    designed to elevate every corner of your home.
+                    Explore our premium furniture collections, thoughtfully designed to bring style, comfort, and elegance to every corner of your home.
                 </p>
             </div>
 
@@ -307,20 +321,17 @@
             </div>
         </div>
     </section>
-
+--}} 
     <!-- HOME DECOR -->
-
-
     <section class="fw_home_furnishing pt-60">
         <div class="container-fluid">
             <div class="text-center">
                 <span class="fw_subtitle">Sub Category</span>
                 <h2 class="fw_title">
-                    Crafted For Home Living
+                    Find your perfect furniture
                 </h2>
                 <p class="fw_content">
-                    Discover handcrafted furniture collections
-                    designed to elevate every corner of your home.
+                    Elevate your interiors with thoughtfully designed furniture made for beautiful living.
                 </p>
             </div>
             <div class="fw_home_frunishing_grid">
@@ -330,7 +341,7 @@
                     <img src="{{ asset('assets/images/home_furnishing.jpg') }}" alt="">
                 </div>
                 <div class="fw_home_frunishing_product_grid">
-                    @foreach ($childCategory->take(11) as $home)
+                    @foreach ($childCategory->take(16) as $home)
                         @if (!is_null($home->productName))
                             <div class="product_card">
                                 <div class="product_card_image">
@@ -360,10 +371,11 @@
         </div>
     </section>
 
-    <!-- PRODUCT LISTING -->
-    <section class="fw_product_section pt-60">
+    <!-- PRODUCT Trending LISTING -->
+    @if(count($trendingProduct) > 0)
+    <section class="fw_product_section fw_product_section_trending pt-60">
         <div class="container-fluid">
-
+            
             <div class="fw_section_head">
                 <h2>Trending Products</h2>
                 <div class="fw_refresh_arrows">
@@ -380,20 +392,21 @@
             <div class="fw_product_grid">
                 @foreach ($trendingProduct as $trending)
                     <div class="product-card">
-                        
                         <div class="product-image" data-product-id="{{ $trending->id }}">
-                           <div class="product-main-image">
-                                <img src="{{ $trending->images['first'] }}" class="main-image" alt="">
-                            </div> 
-                            <div class="product-hover-image">
-                                <img src="{{ $trending->images['second'] }}" class="hover-image" alt="">
-                            </div>
+                            <a href="{{ env('WEBSITE_URL') . 'product/product/' . productSlug($trending->name) . '.html/' .$trending->sku }}"> 
+                               <div class="product-main-image">
+                                    <img src="{{ $trending->images['first'] }}" class="main-image" alt="">
+                                </div> 
+                                <div class="product-hover-image">
+                                    <img src="{{ $trending->images['second'] }}" class="hover-image" alt="">
+                                </div>
+                            </a>
                         </div>
-
                         <div class="hover-panel">
                             <div class="hover-content">
                                 <div class="product-options">
-                                    <div class="product-option-item">  
+                                    <div class="product-option-item">
+                                         
                                         <div class="product-addtocart-button">
                                             <a href="{{ env('WEBSITE_URL') . 'product/product/' . productSlug($trending->name) . '.html/' .$trending->sku }}" class="product-addtocart">
                                                  <div class="icon-cart-pro">
@@ -409,17 +422,20 @@
                                                 @if($productVariant->variant_id == 1)
                                                     @foreach($productVariant->variantValues as $variantValue)
                                                         @if($variantValue->variant_image)
-                                                            <span class="product-color-option {{ $variantValue->is_main == 1 ? 'active' : '' }}" data-variant-value-id="{{ $variantValue->variant_value_id }}" style="background-image: url('{{ asset('uploads/products/' . $variantValue->variant_image) }}');background-size: cover;background-position: center;background-repeat: no-repeat;"
-                                                            ></span>
+                                                            <span class="product-color-option {{ $variantValue->is_main == 1 ? 'active' : '' }}" data-variant-value-id="{{ $variantValue->variant_value_id }}" style="background-image: url('{{ asset('uploads/products/' . $variantValue->variant_image) }}');background-size: cover;background-position: center;background-repeat: no-repeat;"></span>
                                                         @endif
+
                                                     @endforeach
+
                                                 @endif
                                             @endforeach
                                         </div>
                                     </div>
                                 </div>
                                 <div class="hover-content-inner">
-                                    <h3>{{ $trending->name }}</h3>
+                                    <h3>
+                                        {{ $trending->name }}
+                                    </h3>
                                     <button class="wishlist-btn">
                                         <span class="material-symbols-outlined">favorite</span>
                                     </button>
@@ -442,9 +458,19 @@
             </div>
         </div>
     </section>
+    @endif 
 
     <!-- CATEGORY LISTING  -->
     <section class="fw_category_section py-60">
+        <div class="text-center">
+            <span class="fw_subtitle">Sub Category</span>
+            <h2 class="fw_title">
+                Explore more categories
+            </h2>
+            <p class="fw_content">
+                Find the perfect furniture pieces to turn your house into a warm and welcoming home.
+            </p>
+        </div>
         <div class="container-fluid">
             <section>
                 <div class="room-layout">
@@ -478,9 +504,36 @@
                             @foreach ($MainCategory as $index => $cate)
                                 <a href="" data-index="{{ $index }}"
                                     class="{{ $index == 0 ? 'active' : '' }}">
-                                    <span class="material-symbols-outlined">
-                                        {{ $icons[$index] ?? 'category' }}
-                                    </span>
+                                    @if ($cate->name == 'Storage')
+                                        <span><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22"
+                                                viewBox="0 0 24 24" fill="none" stroke="#2f4a3c" stroke-width="1.8"
+                                                stroke-linecap="round" stroke-linejoin="round">
+
+                                                <ellipse cx="12" cy="5" rx="8" ry="3">
+                                                </ellipse>
+                                                <path d="M4 5v7c0 1.66 3.58 3 8 3s8-1.34 8-3V5"></path>
+                                                <path d="M4 12v7c0 1.66 3.58 3 8 3s8-1.34 8-3v-7"></path>
+
+                                            </svg></span>
+                                    @elseif($cate->name == 'Decor & Furnishing')
+                                        <span><svg xmlns="http://www.w3.org/2000/svg" width="25" height="25"
+                                                viewBox="0 0 24 24" fill="none" stroke="#2f4a3c" stroke-width="1.8"
+                                                stroke-linecap="round" stroke-linejoin="round">
+
+                                                <path d="M4 18h16"></path>
+                                                <path d="M6 18v3"></path>
+                                                <path d="M18 18v3"></path>
+                                                <path d="M5 18v-5c0-2 1.5-3 3.5-3h7c2 0 3.5 1 3.5 3v5"></path>
+                                                <path d="M5 15h14"></path>
+                                                <path d="M15 3h5l-2 6h-5l2-6z"></path>
+                                                <path d="M17.5 9v3"></path>
+
+                                            </svg></span>
+                                    @else
+                                        <span class="material-symbols-outlined">
+                                            {{ $icons[$index] ?? 'category' }}
+                                        </span>
+                                    @endif
                                     {{ $cate->name }}
                                 </a>
                             @endforeach
@@ -495,11 +548,10 @@
         <div class="text-center">
             <span class="fw_subtitle">our product range</span>
             <h2 class="fw_title">
-                Product Gallery
+                Style your living space
             </h2>
             <p class="fw_content">
-                Discover handcrafted furniture collections
-                designed to elevate every corner of your home.
+                Transform your living spaces with stylish furniture designed for modern living.
             </p>
             <div class="nav_btn_container">
                 <button class="nav-btn prev">
@@ -557,10 +609,10 @@
             <div class="text-center ">
                 <span class="fw_subtitle">FOLLOW US</span>
                 <h2 class="fw_title">
-                    @FurnitureWord
+                    Elevate your home style
                 </h2>
                 <p class="fw_content">
-                    Discover beautiful spaces, styling ideas and furniture inspiration.
+                    Discover beautifully crafted furniture that brings timeless elegance and comfort to your home.
                 </p>
             </div>
             <div class="fw_refresh_arrows" style="justify-content: center;">

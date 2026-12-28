@@ -6,8 +6,8 @@ use Illuminate\Support\Facades\DB;
 Class SpecificationCombination
 {
     public function syncVariantSpecifications()
-{
-    DB::transaction(function () {
+    {
+        DB::transaction(function () {
 
         $combinations = DB::table('product_variant_combinations')
             ->select([
@@ -95,6 +95,7 @@ Class SpecificationCombination
     ]);
 }
 }
+
 
 
 

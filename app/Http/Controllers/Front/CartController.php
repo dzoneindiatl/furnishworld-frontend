@@ -413,7 +413,67 @@ class CartController extends Controller
             ], 500);
         }
     }
+    
+    public function buyNow(Request $request)
+    {
+        $validated = $request->validate([
+            'product_id' => ['required', 'integer', 'exists:products,id'],
+            'quantity' => ['required', 'integer', 'min:1'],
+            'selected_variants' => ['nullable', 'array'],
+        ]);
 
+
+        $combinationId = null;
+        $selectedVariants = $validated['selected_variants'] ?? [];
+
+        if (!empty($selectedVariants)) {
+            $variantValueIds = VariantValue::whereIn('name', array_values($selectedVariants))
+                ->pluck('id', 'name');
+
+            $variantIds = collect($selectedVariants)
+                ->map(fn ($name) => $variantValueIds[$name] ?? null);
+
+            if ($variantIds->contains(null)) {
+                return response()->json([
+                    'message' => 'The selected product option is invalid.'
+                ], 422);
+            }
+
+            $combination = ProductVariantCombination::where('product_id', $validated['product_id'])
+                ->where('combination_id', json_encode($variantValueIds->values()->all()))
+                ->first();
+
+            if (!$combination) {
+                return response()->json([
+                    'message' => 'The selected product combination was not found.',
+                ], 422);
+            }
+
+            $combinationId = $combination->id;
+        }
+
+        $request->session()->put('buy_now', [
+            'product_id' => (int) $validated['product_id'],
+            'quantity' => (int) $validated['quantity'],
+            'product_variant_combination_id' => $combinationId,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'redirect_url' => route('front-product.checkoutBag'),
+        ]);
+    }
+
+    public function removeBuyNow(Request $request)
+    {
+        $request->session()->forget('buy_now');
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Buy Now product removed successfully.',
+            'redirect_url' => route('product.viewBag')
+        ]);
+    }
     public function addToWishlist(Request $request)
     {
         try {
@@ -504,18 +564,25 @@ class CartController extends Controller
         ]);
 
         $coupon = Coupon::where('coupon_code', $request->coupon_code)
-            ->where('is_active', 1)
-            ->where(function ($query) {
-                $query->where('end_date', '>=', Carbon::now())
-                    ->orwhereNull('end_date');
-            })
-            ->where(function ($query) use ($userId) {
-                $query->where('start_date', '<=', Carbon::now())
-                    ->orwhereNull('start_date');
-            })->with('coupon_user')
+            ->with('coupon_user')
             ->first();
+
         if (!$coupon) {
-            return response()->json(['status' => false, 'message' => 'Invalid or inactive coupon.']);
+            return response()->json(['status' => false, 'message' => 'Invalid coupon.'], 404);
+        }
+
+        if (!$coupon->is_active) {
+            return response()->json(['status' => false, 'message' => 'Coupon is inactive.'], 422);
+        }
+
+        $today = now()->startOfDay();
+
+        if ($coupon->start_date && Carbon::parse($coupon->start_date)->startOfDay()->gt($today)) {
+            return response()->json(['status' => false, 'message' => 'Coupon not started yet.'], 422);
+        }
+
+        if ($coupon->end_date && Carbon::parse($coupon->end_date)->endOfDay()->lt(now())) {
+            return response()->json(['status' => false, 'message' => 'Coupon expired.'], 422);
         }
         $checkCategory = $coupon->category_id;
         $checkSubCat   = !empty($coupon->sub_categories) ? array_filter(json_decode($coupon->sub_categories, true)) : null;
@@ -532,7 +599,7 @@ class CartController extends Controller
                 ->get(['id', 'main_category_id', 'main_sub_category_id']);
 
             if ($products->isEmpty()) {
-                return response()->json(['status' => false, 'message' => 'Cart contains no valid public products.']);
+                return response()->json(['status' => false, 'message' => 'Cart contains no valid public products.'], 422);
             }
 
             $productCategoryIds    = $products->pluck('main_category_id')->unique()->toArray();
@@ -540,7 +607,7 @@ class CartController extends Controller
 
             // Category check
             if ($checkCategory && !in_array($coupon->category_id, $productCategoryIds)) {
-                return response()->json(['status' => false, 'message' => 'Coupon is not valid for the selected product category.']);
+                return response()->json(['status' => false, 'message' => 'Coupon is not valid for the selected product category.'], 422);
             }
 
             // Subcategory check           
@@ -552,57 +619,45 @@ class CartController extends Controller
                 $intersect = array_intersect($allowedSubCats, $productSubCategoryIds);
 
                 if (empty($intersect)) {
-                    return response()->json(['status' => false, 'message' => 'Coupon is not valid for the selected subcategories.']);
+                    return response()->json(['status' => false, 'message' => 'Coupon is not valid for the selected subcategories.'], 422);
                 }
             }
         }
 
         if ($coupon->user_type && $coupon->user_type !== 'all' && $userId) {
             if (!$userId) {
-                return response()->json(['status' => false, 'message' => 'Login required to apply this coupon.']);
+                return response()->json(['status' => false, 'message' => 'Login required to apply this coupon.'], 422);
             }
 
             $userOrderCount = Order::where('user_id', $userId)->count();
 
             if ($coupon->user_type === 'new' && $userOrderCount > 0) {
-                return response()->json(['status' => false, 'message' => 'This coupon is only valid for new users.']);
+                return response()->json(['status' => false, 'message' => 'This coupon is only valid for new users.'], 422);
             }
 
             if ($coupon->user_type === 'existing' && $userOrderCount === 0) {
-                return response()->json(['status' => false, 'message' => 'This coupon is only valid for existing users.']);
+                return response()->json(['status' => false, 'message' => 'This coupon is only valid for existing users.'], 422);
             }
         }
         if ($userId && $coupon->per_user_avalibity > 0) {
             $perUserUsed = CouponUse::where('user_id', $userId)->where('coupon_id', $coupon->id)->count();
             if ($coupon->per_user_avalibity <= $perUserUsed) {
-                return response()->json(['status' => false, 'message' => 'Coupon limit reached.']);
+                return response()->json(['status' => false, 'message' => 'Coupon limit reached.'], 422);
             }
         }
-        // Date validity check
-        $today = now()->toDateString();
-        $formattedDate = Carbon::parse($coupon->start_date)->format('Y-m-d');
-        $formattedEnd = Carbon::parse($coupon->end_date)->format('Y-m-d');
-        if ($coupon->start_date && $formattedDate > $today) {
-            return response()->json(['status' => false, 'message' => 'Coupon not started yet.']);
-        }
-
-        if ($coupon->end_date && $formattedEnd < $today) {
-            return response()->json(['status' => false, 'message' => 'Coupon expired.']);
-        }
-
         // Limit check
         if (!$coupon->is_unlimited && $coupon->available_coupons <= 0) {
-            return response()->json(['status' => false, 'message' => 'Coupon limit reached.']);
+            return response()->json(['status' => false, 'message' => 'Coupon limit reached.'], 422);
         }
 
         // Private user check
         if ($coupon->coupon_type === 'private') {
             if (!$userId) {
-                return response()->json(['status' => false, 'message' => 'Login required to apply this coupon.']);
+                return response()->json(['status' => false, 'message' => 'Login required to apply this coupon.'], 422);
             }
             $couponUsers = $coupon?->coupon_user?->pluck('user_id')?->toArray() ?? [];
             if (!in_array($userId, $couponUsers)) {
-                return response()->json(['status' => false, 'message' => 'You are not allowed to use this private coupon.']);
+                return response()->json(['status' => false, 'message' => 'You are not allowed to use this private coupon.'], 422);
             }
             /* if (!$request->user_id || !$coupon->customers->contains($request->user_id)) {
                 return response()->json(['status' => false, 'message' => 'You are not allowed to use this coupon.']);
@@ -612,7 +667,7 @@ class CartController extends Controller
 
         // Min cart value check
         if ($coupon->min_cart_value && $request->cart_total < $coupon->min_cart_value) {
-            return response()->json(['status' => false, 'message' => 'Cart total is below the minimum required for this coupon.']);
+            return response()->json(['status' => false, 'message' => 'Cart total is below the minimum required for this coupon.'], 422);
         }
 
         // Discount calculation

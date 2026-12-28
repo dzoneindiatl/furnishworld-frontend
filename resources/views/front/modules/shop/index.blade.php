@@ -45,7 +45,7 @@
                 <div class="page-header text-center">
                     <h1 class="page-title" id="pageTitle">{{ ucwords($category->name) }}</h1>
                 </div>
-                <div class="content-area">
+                <div class="content-area" onclick="toggleSidebaar">
                     <div class="product-cat-page">
                         <div class="filter_left_sidebar">
                             <h4 class="filter_head">Filters</h4>
@@ -293,6 +293,11 @@
             //     });
             // });
         </script>
+        <script>
+            function toggleSidebaar(){
+                document.getElementById("sidebaar").classList.toggle("active")
+            }
+        </script>
 
         <script>
             $(document).ready(function () {
@@ -524,7 +529,7 @@
         const scrollTop = window.scrollY;
         const windowHeight = window.innerHeight;
         const documentHeight = document.documentElement.scrollHeight;
-        if (scrollTop + windowHeight >= documentHeight - 500) {
+        if (scrollTop + windowHeight >= documentHeight - 1500) {
             loading = true;
             $.ajax({
                 url: window.location.href,

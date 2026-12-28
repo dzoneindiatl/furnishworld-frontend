@@ -108,7 +108,7 @@
                                                         {{ $errors->first('password') }}
                                                     </div>
                                                 @endif
-                                                <!-- <span class="password-icon">SHOW</span> -->
+                                                <span class="password-icon">SHOW</span>
                                             </div>
                                         </div>
                                         <div class="form-group col-12">

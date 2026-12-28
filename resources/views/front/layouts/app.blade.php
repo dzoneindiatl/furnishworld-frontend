@@ -2,6 +2,7 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 @php
     $siteLogo = \App\Models\Setting::where('key','Site.logo')->first();
+    $siteWhatsAppNumber = \App\Models\Setting::where('key','Contact.whatsapp_number')->first();
     $siteFooterLogo = \App\Models\Setting::where('key','Site.footerlogo')->first();
     $optionallogo = \App\Models\Setting::where('key','Site.optionallogo')->first();
     $favIcon = \App\Models\Setting::where('key','Site.fav_icon')->first();
@@ -12,8 +13,11 @@
     <body>
         <div class="wrapper">
             @include('front.includes.header')
+            
             @yield('content')
+                
             <!-- </div> -->
+
             <div id="flash-msg" class="alert alert-info d-none"></div>
 
             <!-- Include Footer -->

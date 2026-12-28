@@ -27,7 +27,7 @@
               <div class="thankyou-order-received">
                 <i class="fa-regular fa-check-circle success"></i>
                 <!-- <i class="fa-regular fa-check-circle failed"></i> -->
-                <h5>Hey {{ auth()->guard('customer')->user()->name }}</h5>
+                <h5>Hey {{ $order->user?->name ?? 'there' }}</h5>
                 <p>Thank you. Your order has been received.</p>
                 </div>
                 <div style="text-align: center;"><p>We've got your order! We'll keep you updated once your order ships. Please find your order details below.
@@ -99,12 +99,13 @@
                             @endphp
                             @foreach ($order->items as $orderItems)
                                 @php
+                                
                                     //prx($orderItems);
                                     //$totalMrp += $product_price;
                                     $totalMrp += $orderItems->mrp * $orderItems->qty;
                                     $totalSellingPrice += $orderItems->selling_price * $orderItems->qty;
                                     $total += $orderItems->total * $orderItems->qty;
-                                    $taxAmount += $orderItems->tax_amount;
+                                    $taxAmount = $orderItems->tax_amount;
                                     $subTotal += $orderItems->sub_total * $orderItems->qty;
                                     if ($walletamount) {
                                         $walletamt = $walletamount->amount;
@@ -113,8 +114,9 @@
                                 @endphp
                             @endforeach
                             @php
-                                $taxableAmt = $totalSellingPrice - $order->coupon_discount - $taxAmount;
                                 $grandTotal = $totalSellingPrice - $order->coupon_discount;
+                                $taxableAmt = number_format((float) $grandTotal / (1 + ($taxAmount / 100)), 2, '.', '');
+                                $taxPrice = number_format((float) $grandTotal - $taxableAmt, 2, '.', '');
                                 $shippingcharge = $order->shippingcharge;
                             @endphp
                             <table class="shop-table">
@@ -145,7 +147,7 @@
                                 </tr>
                                 <tr class="shipping-totals shipping">
                                   <td>Total GST(Tax)</td>
-                                  <td data-title="Shipping" class="text-end">₹{{ $taxAmount }}</td>
+                                  <td data-title="Shipping" class="text-end">₹{{ $taxPrice }}</td>
                                 </tr>
                                 <tr class="shipping-totals shipping">
                                   <td>Delivery Charges</td>
@@ -153,11 +155,11 @@
                                 </tr>
                                 <tr class="order-total">
                                   <th>Total Payable</b> (Tax Included)</th>
-                                  <td data-title="Total" class="text-end"><strong>₹{{ $taxableAmt + $taxAmount + $shippingcharge }}</strong> </td>
+                                  <td data-title="Total" class="text-end"><strong>₹{{ $taxableAmt + $taxPrice + $shippingcharge }}</strong> </td>
                                 </tr>
                               </tbody>
                             </table>
-                          </div>                          
+                          </div>                           
                         </div>
                       </div> 
                       
@@ -166,7 +168,35 @@
                   <div class="col-lg-7 col-md-12 col-12">
                     <div class="thankyou-order-section">                      
                       <div class="thankyou-order-map">
+                        <!--
                         <iframe title="map" src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d113874.36215608017!2d75.63466729188981!3d26.88527834347104!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x396c4adf4c57e281%3A0xce1c63a0cf22e09!2sJaipur%2C%20Rajasthan!5e0!3m2!1sen!2sin!4v1703757829792!5m2!1sen!2sin" width="100%" height="300" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+                        -->
+                        @php
+                            $shipping = json_decode($order->shipping_address ?? '', true) ?? [];
+                            $billing = json_decode($order->billing_address ?? '', true) ?? [];
+
+                            $mapAddress = collect([
+                                $shipping['shipping_address'] ?? $billing['billing_address'] ?? null,
+                                $shipping['shipping_city'] ?? $billing['billing_city'] ?? null,
+                                $shipping['shipping_state'] ?? $billing['billing_state'] ?? null,
+                                $shipping['shipping_country'] ?? $billing['billing_country'] ?? null,
+                                $shipping['shipping_pincode'] ?? $billing['billing_pincode'] ?? null,
+                            ])->filter()->implode(', ');
+                        @endphp
+
+                        @if ($mapAddress)
+                            <iframe
+                                title="Delivery address map"
+                                src="https://www.google.com/maps?q={{ urlencode($mapAddress) }}&output=embed"
+                                width="100%"
+                                height="300"
+                                style="border: 0;"
+                                loading="lazy"
+                                referrerpolicy="no-referrer-when-downgrade">
+                            </iframe>
+                        @else
+                            <p>Delivery address is not available on the map.</p>
+                        @endif 
                       </div>
                       <div class="thankyou-order-details">
                         <ul class="thankyou-order-detail">
@@ -183,17 +213,30 @@
                       </div>                                      
                       <div class="thankyou-customer-details">
                         <div class="row">
-                          <div class="col-md-6 col-sm-12 col-12">
+                          <div class="col-md-6 col-sm-12 col-12 d-inline-block" style="display: inline-block;">
                             <h4>Billing address</h4>
                             @php
                                 $billing = json_decode($order->billing_address);
                             @endphp
                             <address>
                                 <span>{{ $billing->billing_customer_name }} {{ $billing->billing_last_name }}</span>
-                                <p>{{ $billing->billing_address }}, {{ $billing->billing_city }},
+                                <p>{{ $billing->billing_address }}, {{ $billing->billing_landmark }}, {{ $billing->billing_city }},
                                     {{ $billing->billing_state }}, {{ $billing->billing_country }},
                                     {{ $billing->billing_pincode }}</p>
                                 <p>Phone: +{{ $billing->billing_phone }}</p>
+                            </address>
+                          </div>
+                          <div class="col-md-6 col-sm-12 col-12" style="display: inline-block;">
+                            <h4>Shipping address</h4>
+                            @php
+                                $shipping = json_decode($order->shipping_address);
+                            @endphp
+                            <address>
+                                <span>{{ $shipping->shipping_customer_name }} {{ $shipping->shipping_last_name }}</span>
+                                <p>{{ $shipping->shipping_address }}, {{ $shipping->shipping_landmark }}, {{ $shipping->shipping_city }},
+                                    {{ $shipping->shipping_state }}, {{ $shipping->shipping_country }},
+                                    {{ $shipping->shipping_pincode }}</p>
+                                <p>Phone: +{{ $shipping->shipping_phone }}</p>
                             </address>
                           </div>
                         </div>      

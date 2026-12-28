@@ -293,7 +293,7 @@
 	});   
 		   
 	// display Product View
-	$('.product-display-mode #grid').click(function(){    
+    $('.product-display-mode #grid').click(function(){    
 		$('.products').addClass('columns-2');  
 		$('.products').removeClass('columns-3'); 
 		$('.product-display-mode #grid').addClass('active');  
@@ -305,8 +305,7 @@
 		$('.product-display-mode #grid').removeClass('active');  
 		$('.product-display-mode #grid_large').addClass('active');  		
 	});
-
-	$('.mobile-view-mode #grid').click(function(){    
+    $('.mobile-view-mode #grid').click(function(){    
 		$('.products').addClass('columns-1');  
 		$('.products').removeClass('columns-2'); 
 		$('.mobile-view-mode #grid').addClass('active');  
@@ -318,6 +317,7 @@
 		$('.mobile-view-mode #grid').removeClass('active');  
 		$('.mobile-view-mode #grid_large').addClass('active');  		
 	});
+
 	// Widget Open hide
 	// $('.product-widget-title').click(function(){  
 	// 	$( this ).toggleClass('open');	
@@ -374,26 +374,6 @@
 		]
 	  });	
 	  
-	// Quantity Button plus minus		 
-	$(".qty-btn").off('click.changeQuantity').on('click.changeQuantity', function(e) {
-		e.preventDefault();
-		e.stopPropagation();	
-		let oldValue = $('.qty').val(),
-			newVal = 1;
-		let totalinvent = $('.qty').attr('maxlength');	
-		if($(this).hasClass('inc')) {
-		if(parseInt(oldValue) < parseInt(totalinvent)) {
-		newVal = parseInt(oldValue) + 1;
-		}
-		}
-		else if(oldValue > 1) {
-		newVal = parseInt(oldValue) - 1;
-		}
-
-		$(".qty").val(newVal);	
-		
-	});	
-	
 	// Product Float
 	$(window).scroll(function () {
 		if ($('.single-product-details').length) {
