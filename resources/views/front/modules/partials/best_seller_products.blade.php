@@ -29,7 +29,7 @@
             </div>
             <div class="bottom-content">
                 <a href="{{ route('front-product.detail', ['product' => 'product','title' =>productSlug($product->name).'.html', 'sku' => productSlug($product->sku)]) }}">
-                    <p>{{ $product->name }}</p>
+                    <p>{{ $product->name, 30 }}</p>
                 </a>
                 <div class="price-btn-sec d-flex ">
                     <div class="product-color">

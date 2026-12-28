@@ -116,7 +116,11 @@
         </div>
     </footer>
 
-    <a href="#" class="whatsapp-chat" target="_blank" aria-label="Chat with us">
+    <a href="https://wa.me/{{ $siteWhatsAppNumber->value }}?text=Hi, I would like to discuss about the furniture and other details. Kindly assist!"
+        class="whatsapp-chat"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Chat with us on WhatsApp">
 
         <span class="whatsapp-text">Chat With Us</span>
 
@@ -135,11 +139,11 @@
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/slick-carousel/1.8.1/slick.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
-    <script src="{{ asset('assets/js/custom.js') }}"></script>
+    <script src="{{ asset('assets/js/customs.js') }}"></script>
 
     @if (url()->current() == url('/'))
     @else
-        <script src="{{ 'assets/front/homepage/js/main.js' }}"></script>
+        <script src="{{ '/assets/front/homepage/js/main.js' }}"></script>
     @endif
 
     @if (!empty($settings?->value))
@@ -156,19 +160,6 @@
         </div>
     @endif
     <script>
-           $('.filter-btn').on('click', function() {
-        $(".product-cat-page").addClass("show")
-        $(".filter-overlay").addClass("show")
-    });
-    
-    $('.filter-close').on('click', function() {
-        $(".product-cat-page").removeClass("show")
-        $(".filter-overlay").removeClass("show")
-    });
-    $('.filter-overlay').on('click', function() {
-        $(this).removeClass("show")
-        $(".product-cat-page").removeClass("show")
-    });
        $(document).ready(function() {
             window.isCustomerLoggedIn = @json(Auth::guard('customer')->check());
             console.log('========== CART INIT ==========');
@@ -191,6 +182,7 @@
         });
 
         function removeProductCartFromDB(cartId) {
+            console.log(cartId);
             if (!window.isCustomerLoggedIn) {
                 return;
             }
@@ -199,6 +191,7 @@
                 url: "{{ route('front-remove-cart-product') }}",
                 type: "POST",
                 data: {
+                    _token: $('meta[name="csrf-token"]').attr('content'),
                     cartId: cartId
                 },
                 success: function(response) {
@@ -206,6 +199,7 @@
 
                     if (response.success) {
                         $('.close-product[data-cartid="' + cartId + '"]') .closest('.cart-item') .remove();
+
 
                         let count = parseInt($('#cartCount').text()) || 0;
                         $('#cartCount').text(Math.max(0, count - 1));
@@ -375,7 +369,7 @@
         }
     </script>
     <script>
-        document.addEventListener('click', function(e) {
+        document.addEventListener('click', async function (e) {
         let button = e.target.closest('.close-product');
 
         if (!button) {
@@ -384,10 +378,43 @@
 
         e.preventDefault();
 
-        console.log('🔥 CLOSE PRODUCT CLICKED');
+        console.log('CLOSE PRODUCT CLICKED');
         console.log('Button:', button);
         console.log('Cart ID:', button.dataset.cartid);
         console.log('Index:', button.dataset.index);
+
+        const checkoutType = button.dataset.checkoutType;
+        const cartId = button.dataset.cartid;
+
+        // BUY NOW PRODUCT
+        if (checkoutType === 'buy_now') {
+
+            try {
+                const response = await fetch("{{ route('front-product.removeBuyNow') }}", {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Accept": "application/json",
+                        "X-CSRF-TOKEN": "{{ csrf_token() }}"
+                    }
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    window.location.assign(result.redirect_url);
+                } else {
+                    showFlashMessage(result.message || "Unable to remove product.");
+                }
+
+            } catch (error) {
+                console.error(error);
+                showFlashMessage("Something went wrong.");
+            }
+
+            return;
+        }
 
         if (!window.isCustomerLoggedIn) {
             let index = parseInt(button.dataset.index);
@@ -402,18 +429,20 @@
 
                 showFlashMessage("Product removed from cart", "warning");
             }
+            
+            window.location.reload();
 
-            return;
+            //return;
         }
-
-        let cartId = button.dataset.cartid;
 
         if (cartId) {
             console.log('Removing DB cart:', cartId);
             removeProductCartFromDB(cartId);
+            window.location.reload();
         }
     }, true);
 </script>
     </body>
 
     </html>
+    

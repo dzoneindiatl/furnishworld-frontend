@@ -21,28 +21,50 @@ class AuthCustomer
      */
     public function handle(Request $request, Closure $next)
     {   
-        if(!Auth::guard('customer')->check()){
-            return Redirect()->route('front-user.login');
+        if (!Auth::guard('customer')->check()) {
+
+            if (
+                $request->isMethod('GET') &&
+                !$request->ajax() &&
+                !$request->expectsJson()
+            ) {
+                $intendedUrl = $request->session()->get('url.intended');
+
+                if (
+                    $request->routeIs('front-product.checkoutBag') ||
+                    !str_contains($intendedUrl ?? '', '/checkout')
+                ) {
+                    $request->session()->put('url.intended', $request->fullUrl());
+                }
+            }
+
+            return redirect()->route('front-user.login');
         }
-            
-        if(Auth::guard('customer')->user()->user_role_id != 4){
-            Session()->flash('error', trans("Invalid Access"));
-            return Redirect()->route('front-user.login');
-        }
-        
-        if(Auth::guard('customer')->user()->is_deleted == 1 || Auth::guard('customer')->user()->is_active == 0){
-            Session()->flash('error', trans("your account has been deactivated please contact to admin for more details"));
+
+        $user = Auth::guard('customer')->user();
+
+        if ($user->user_role_id != 4) {
             Auth::guard('customer')->logout();
-        }
-        
 
-		if (Session::has('applocale')) {
-            $applocale            = Session::get('applocale');
-
-        }else {
-            $applocale            = Config::get('app.fallback_locale');
+            return redirect()->route('front-user.login')
+                ->with('error', trans('Invalid Access'));
         }
+
+        if ($user->is_deleted == 1 || $user->is_active == 0) {
+            Auth::guard('customer')->logout();
+
+            return redirect()->route('front-user.login')
+                ->with('error', 'Your account has been deactivated. Please contact admin.');
+        }
+
+        if (Session::has('applocale')) {
+            $applocale = Session::get('applocale');
+        } else {
+            $applocale = Config::get('app.fallback_locale');
+        }
+
         App::setLocale($applocale);
+
         return $next($request);
     }
 }

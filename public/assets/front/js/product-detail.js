@@ -14,8 +14,6 @@
         // el.classList.add('active');
 
         // update active varinet
-        console.log('variant_id ', variant_id);
-
         $('.s-variant').removeClass('active');
         $(`.s-variant[data-vid="${variant_id}"]`).addClass('active');
         // update active varinet 
@@ -29,6 +27,28 @@
             return $(this).data('vid');
         }).get();
 
+        function updateStockVisibility(qty) {
+
+            qty = parseInt(qty) || 0;
+
+            if (qty <= 0) {
+                $('.out-of-stock-message').show();
+                $('.product-quantity').hide();
+            } else {
+                $('.out-of-stock-message').hide();
+                $('.product-quantity').show();
+
+                // Set maximum available quantity
+                let availableQty = Math.min(qty, maxSellingUnits);
+console.log('Available Quantity:', availableQty);
+                $('#quantity').attr('maxlength', availableQty);
+
+                // Reset quantity if it exceeds available stock
+                if (parseInt($('#quantity').val()) > availableQty) {
+                    $('#quantity').val(availableQty);
+                }
+            }
+        }
 
         checkItemInCart();
         $.ajax({
@@ -46,6 +66,7 @@
                 if (!combination) return;
 
                 const {
+                    id,
                     selling_price,
                     price,
                     sku,
@@ -53,6 +74,8 @@
                     discount_type,
                     qty,
                 } = combination;
+
+                updateStockVisibility(qty);
 
                 // Calculate and display discount
                 let discountText = "";
@@ -75,11 +98,20 @@
                 // }
 
                 const $addToCartBtn = $('.addToCartBtn');
-                // $addToCartBtn.attr('data-sku', sku);
+                $addToCartBtn.attr('data-productvariantcombinationid', id);
+                $addToCartBtn.attr('data-productvariantcombinationqty', qty);
                 $addToCartBtn.attr('data-price', price);
                 $addToCartBtn.attr('data-saleprice', selling_price);
                 $addToCartBtn.attr('data-discounttype', discount_type);
                 $addToCartBtn.attr('data-discount', discount);
+
+                const $buyNowBtn = $('.buy-now-btn');
+                $buyNowBtn.attr('data-productvariantcombinationid', id);
+                $buyNowBtn.attr('data-productvariantcombinationqty', qty);
+                $buyNowBtn.attr('data-price', price);
+                $buyNowBtn.attr('data-saleprice', selling_price);
+                $buyNowBtn.attr('data-discounttype', discount_type);
+                $buyNowBtn.attr('data-discount', discount);
 
                 if(qty==0){
                     $('.varient_less_than_min_qty_notice').html('Out Of Stock');
@@ -113,8 +145,6 @@
         $('.detail-grid-img').remove();
         $('#sync1').remove(); $('#sync2').remove();
 
-        //console.log(images);
-            
             var thumbnailRow = ""; 
             var slideRow = "";
             images.forEach((img, index) => {
@@ -125,9 +155,6 @@
                     slideRow += `<div class="product-gallery-image"><a data-fancybox="gallery" href="javascript:void(0)"><img src="${img.graphic}" alt=""></a></div>`;
                 } 
             });
-
-        console.log(' thumbnailRow ', thumbnailRow);
-        console.log(' slideRow ', slideRow);
 
         if ($.fn.slick) {
             setTimeout(function() {

@@ -4,24 +4,39 @@
 
 $(document).ready(function () {
 
-    if ($('.hero_slider .slides').length) {
+    const $slider = $('.hero_slider .slides');
 
-        $('.hero_slider .slides').slick({
-            dots: true,
-            arrows: false,
-            fade: true,
-            autoplay: true,
-            autoplaySpeed: 4500,
-            pauseOnHover: true,
-            pauseOnFocus: false,
-            cssEase: 'linear',
-            appendDots: $('.hero_slider'),
-            customPaging: function () {
-                return '<button class="dot"></button>';
-            }
-        });
-
+    if (!$slider.length) {
+        return;
     }
+
+    const isMobile = window.matchMedia('(max-width: 767px)').matches;
+
+    // Remove banners meant for the other device before Slick initializes
+    $slider.children('.slide').each(function () {
+        const $slide = $(this);
+
+        if (isMobile && !$slide.hasClass('mobile-slide')) {
+            $slide.remove();
+        } else if (!isMobile && !$slide.hasClass('desktop-slide')) {
+            $slide.remove();
+        }
+    });
+
+    $slider.slick({
+        dots: true,
+        arrows: false,
+        fade: true,
+        autoplay: true,
+        autoplaySpeed: 4500,
+        pauseOnHover: true,
+        pauseOnFocus: false,
+        cssEase: 'linear',
+        appendDots: $('.hero_slider'),
+        customPaging: function () {
+            return '<button class="dot"></button>';
+        }
+    });
 
 });
 
@@ -149,34 +164,37 @@ $(document).ready(function () {
             infinite: true,
             arrows: true,
             speed: 800,
-
+            variableWidth: false,
+            swipeToSlide: false,
             prevArrow: $('.fw_prev_05'),
             nextArrow: $('.fw_next_05'),
-
             responsive: [
                 {
-                    breakpoint: 1200,
-                    settings: {
-                        slidesToShow: 3
-                    }
-                },
-                {
-                    breakpoint: 991,
-                    settings: {
-                        slidesToShow: 2
-                    }
-                },
-                {
-                    breakpoint: 767,
-                    settings: {
-                        slidesToShow: 1.1,
-                        infinite: false,
-                        initialSlide: 0
-                    }
+                breakpoint: 1200,
+                settings: {
+                slidesToShow: 3,
+                slidesToScroll: 1
                 }
-            ]
-        });
-    }
+},
+            {
+            breakpoint: 991,
+            settings: {
+            slidesToShow: 2,
+            slidesToScroll: 1
+            }
+},
+        {
+        breakpoint: 767,
+        settings: {
+        slidesToShow: 1.1,
+        slidesToScroll: 1,
+        infinite: false,
+        initialSlide: 0
+        }
+}
+]
+});
+}
 });
 
 
@@ -331,6 +349,45 @@ $(document).ready(function () {
     }
 });
 
+// COUPON SCROLL----------------------------------------------------------------------------------------------------------
+
+$(document).ready(function () {
+    if ($('.coupon_slider').length) {
+        $('.coupon_slider').slick({
+            slidesToShow: 1,
+            slidesToScroll: 1,
+            infinite: true,
+            arrows: true,
+            speed: 800,
+            autoplay: true,
+
+            prevArrow: $('.fw_prev_insta'),
+            nextArrow: $('.fw_next_insta'),
+
+            responsive: [
+                {
+                    breakpoint: 1200,
+                    settings: {
+                        slidesToShow:1
+                    }
+                },
+                {
+                    breakpoint: 991,
+                    settings: {
+                        slidesToShow: 1
+                    }
+                },
+                {
+                    breakpoint: 767,
+                    settings: {
+                        slidesToShow: 1
+                    }
+                }
+            ]
+        });
+    }
+});
+
 
 
 // SEARCH -----------------------------------------------------------------------
@@ -368,10 +425,27 @@ document.addEventListener("click", (e) => {
 //MEGA MENU (NAVIGATION) ---------------------------------------------------------------------------------------
 document.querySelectorAll(
     '.has-mega > a, .has-dropdown > a, .mega-menu-inner .mega-col h4 a').forEach(item => {
+        
         item.addEventListener('click', function (e) {
+            /*
             if (window.innerWidth <= 1155) {
                 e.preventDefault();
                 this.parentElement.classList.toggle('active');
+            }
+            */
+           if (window.innerWidth <= 1155) {
+                const parent = this.closest('.mega-col') || this.parentElement;
+
+                const submenu = parent.querySelector(
+                    ':scope > .mega-menu, ' +
+                    ':scope > .dropdown-menu, ' +
+                    ':scope > .mega-menu-inner-list'
+                );
+
+                if (submenu) {
+                    e.preventDefault();
+                    this.parentElement.classList.toggle('active');
+                }
             }
         });
     });
@@ -438,3 +512,7 @@ window.addEventListener('scroll', () => {
         header.classList.remove('sticky-header');
     }
 });
+
+
+
+  

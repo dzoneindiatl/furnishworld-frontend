@@ -29,9 +29,8 @@
     @endphp
     <script>
         var codMaxLimit = '<?php echo $codMaxLimit; ?>';
-        window.dbCartItems = @json($cart ?? []); 
+         window.dbCartItems = @json($cart ?? []); 
     </script>
-
     <!-- Banner -->
     <!-- Checkout section -->
     <section class="site-content checkout-site-content">
@@ -50,7 +49,10 @@
                 </div>
             </div>
         </div>
-
+        @php 
+            $billing_address = session()->get('billing_address', []);
+            $shipping_address = session()->get('shipping_address', []);
+        @endphp
         <div class="content-wrapper">
             <div class="container">
                 <div class="page-header text-center">
@@ -98,6 +100,39 @@
                                                     </label>
                                                 </div>
                                             @endforeach
+                                        @elseif(isset($billing_address) && !empty($billing_address))
+                                            <div
+                                                class="shipping-address-item {{ $billing_address->is_default == 1 ? 'selected-item' : 'not-selected-item' }}">
+                                                <input type="hidden" name="user_id" class="user_id" value="{{ $billing_address->user_id }}" />
+                                                <input class="shipping-address-input select_billing_address"
+                                                    id="add{{ $billing_address->id }}" type="radio"
+                                                    value="{{ $billing_address->id }}" name="billaddress"
+                                                    {{ $billing_address->is_primary == 1 ? 'checked' : '' }}>
+                                                <label class="shipping-address-label"
+                                                    for="add{{ $billing_address->id }}">
+                                                    <p>{{ $billing_address->name }} <span
+                                                            class="ml-3">{{ $billing_address->phone_number }}</span>
+                                                        <!--
+                                                        <span class="edit-address-btn"
+                                                            data-id="{{ $billing_address->id }}"
+                                                            style="float: right;color: #1e5a3b;font-weight: 600;">Edit</span>
+                                                        -->
+                                                    </p>
+                                                    <p>{{ $billing_address->address }},
+                                                        {{ $billing_address->landmark }},
+                                                        {{ $billing_address->city?->name }},
+                                                        {{ $billing_address->state?->name }},{{ $billing_address->country?->name }}
+                                                        - <span>{{ $billing_address->postal_code }}</span></p>
+                                                    <?php if ($billing_address->is_primary == 1) {
+                                                        echo '<span style="float: left;color: #c2a188;">Primary</span>';
+                                                    } ?>
+                                                    <!--
+                                                    <span id="removeAddressBtn" class="remove-address-btn"
+                                                        data-adddressId="{{ $billing_address->id }}"
+                                                        style="float: right;font-size: 14px;color: #1a623e;font-weight: 500;">Remove</span>
+                                                    -->
+                                                </label>
+                                            </div>
                                         @else
                                             <p>No billing address found. Please add a billing address.</p>
                                         @endif
@@ -129,6 +164,11 @@
                                                     <label>Last Name <span class="required">*</span></label>
                                                     <input type="text" class="form-control requiredField" name="lastname"
                                                         placeholder="Last name" />
+                                                </div>
+                                                <div class="form-group half-right col-sm-6 col-12">
+                                                    <label>Email <span class="required">*</span></label>
+                                                    <input type="text" class="form-control requiredField" name="email"
+                                                        placeholder="Email" />
                                                 </div>
                                                 <div class="form-group half-left col-sm-6 col-12">
                                                     <label>Address <span class="required">*</span></label>
@@ -169,7 +209,7 @@
                                                     <label>Contact Number <span class="required">*</span></label>
                                                     <input type="text" name="phone"
                                                         class="form-control requiredField" placeholder="Phone"
-                                                        value="{{ Auth::guard('customer')->user()->phone_number }}"
+                                                        value="{{ Auth::guard('customer')->user()?->phone_number ?? '' }}"
                                                         required />
                                                 </div>
                                                 <div class="form-group half-right col-sm-6 col-12">
@@ -269,6 +309,38 @@
                                                     </label>
                                                 </div>
                                             @endforeach
+                                        @elseif(isset($shipping_address) && !empty($shipping_address))
+                                            <div
+                                                class="shipping-address-item {{ $shipping_address->is_default == 1 ? 'selected-item' : 'not-selected-item' }}">
+                                                <input class="shipping-address-input select_shipping_address"
+                                                    id="add{{ $shipping_address->id }}" type="radio"
+                                                    value="{{ $shipping_address->id }}" name="shipaddress"
+                                                    {{ $shipping_address->is_primary == 1 ? 'checked' : '' }}>
+                                                <label class="shipping-address-label"
+                                                    for="add{{ $shipping_address->id }}">
+                                                    <p>{{ $shipping_address->name }} <span
+                                                            class="ml-3">{{ $shipping_address->phone_number }}</span>
+                                                        <!--
+                                                        <span class="edit-address-btn"
+                                                            data-id="{{ $shipping_address->id }}"
+                                                            style="float: right;color: #1e5a3b;font-weight: 600;">Edit</span>
+                                                        -->
+                                                    </p>
+                                                    <p>{{ $shipping_address->address }},
+                                                        {{ $shipping_address->landmark }},
+                                                        {{ $shipping_address->city?->name }},
+                                                        {{ $shipping_address->state?->name }},{{ $shipping_address->country?->name }}
+                                                        - <span>{{ $shipping_address->postal_code }}</span></p>
+                                                    <?php if ($shipping_address->is_primary == 1) {
+                                                        echo '<span style="float: left;color: #c2a188;">Primary</span>';
+                                                    } ?>
+                                                    <!--
+                                                    <span id="removeAddressBtn" class="remove-address-btn"
+                                                        data-adddressId="{{ $shipping_address->id }}"
+                                                        style="float: right;font-size: 14px;color: #1a623e;font-weight: 500;">Remove</span>
+                                                    -->
+                                                </label>
+                                            </div>
                                         @else
                                             <p>No shipping address found. Please add a shipping address.</p>
                                         @endif
@@ -287,28 +359,18 @@
                                         <div class="checkout-payment-item">
                                             <input class="checkout-payment-input" id="payment1" type="checkbox"
                                                 name="wallet_online" value="wallet"
-                                                @if (empty($userRecord->wallet_avl_balance) && is_null($userRecord->wallet_avl_balance)) disabled @endif
+                                                @if (empty($userRecord?->wallet_avl_balance) && is_null($userRecord?->wallet_avl_balance)) disabled @endif
                                                 onclick="togglewalletCod()">
                                             <label class="checkout-payment-label" for="payment1">
                                                 <p class="checkout-payment-title"><img src="images/icon-wallet.png"
                                                         alt=""> Wallet</p>
                                                 <div class="checkout-payment-box">
                                                     <p>Pay with your wallet</p>
-                                                    <p>Balance : ₹ {{ $userRecord->wallet_avl_balance }}</p>
+                                                    <p>Balance : ₹ {{ $userRecord?->wallet_avl_balance ?? 0 }}</p>
                                                 </div>
                                             </label>
                                         </div>
-                                        {{-- <div class="checkout-payment-item">
-                                            <input class="checkout-payment-input" id="payment2" type="radio"
-                                                name="pay_online" value="razorpay">
-                                            <label class="checkout-payment-label" for="payment2">
-                                                <p class="checkout-payment-title"><img src="images/icon-upi.png"
-                                                        alt=""> Razorpay</p>
-                                                <div class="checkout-payment-box">
-                                                    <p>Pay by Razorpay online</p>
-                                                </div>
-                                            </label>
-                                        </div> --}}
+                                  
                                         <div class="checkout-payment-item">
                                             <input class="checkout-payment-input" id="payment3" type="radio"
                                                 name="pay_online" value="cod" />
@@ -320,7 +382,7 @@
                                                 </div>
                                             </label>
                                         </div>
-                                        		<div class="checkout-payment-item" id="ccavenuePaymentOption">
+                                                                          		<div class="checkout-payment-item" id="ccavenuePaymentOption">
 								<input class="checkout-payment-input payment_method" id="payment4" type="radio" name="pay_online" value="ccavenue">
 								<label class="checkout-payment-label" for="payment4">
 									<p class="checkout-payment-title"><img src="images/icon-upi.png" alt=""> Pay With CC Avenue</p>
@@ -374,38 +436,18 @@
                                         <h4>Order Summary</h4>
                                         <div class="cart-items productListCartPageContainer">
 
-                                            <!-- <div class="cart-item">
-                                                                                                          <div class="cart-image">
-                                                                                                            <img src="images/product-1.jpg" alt="">
-                                                                                                          </div>
-                                                                                                          <div class="cart-summery">
-                                                                                                            <div class="cart-summerydata">
-                                                                                                              <p class="cart-title">Desert Eagle Hoodie</p>
-                                                                                                              <p>Size : 46</p>
-                                                                                                              <p>Navy</p>
-                                                                                                            </div>
-                                                                                                            <div class="cart-summeryprice">
-                                                                                                              <span class="cart-price">
-                                                                                                                  <del>₹ 4,990</del>
-                                                                                                                  <ins>₹ 2,994</ins>
-                                                                                                              </span>
-                                                                                                            </div>
-                                                                                                          </div>
-                                                                                                        </div> -->
-
                                         </div>
                                         <div class="coupon">
                                             <label for="coupon_code">Apply Coupon Code</label>
                                             <!-- <span class="coupon_error" style="color:red;font-size:16px;font-weight:bold"></span>
                                                                                                         <span class="coupon_success" style="color:green;font-size:16px;font-weight:bold"></span> -->
-                                            <div class="coupon-group">
-                                                <input type="text" name="coupon_code" class="form-control"
-                                                    id="coupon_code_input" value=""
-                                                    placeholder="Enter Your Coupon Code">
-                                                <button type="submit" class="btn btn-primary btn_apply_coup"
-                                                    id="apply-coupon-btn" name="apply_coupon"
-                                                    value="Apply coupon">Apply</button>
-                                            </div>
+                                          <div class="coupon-group">
+                                            <input type="text" name="coupon_code" class="form-control"
+                                                id="coupon_code_input" value="" placeholder="Enter Your Coupon Code">
+                                            <button type="submit" class="btn btn-primary btn_apply_coup"
+                                                id="apply-coupon-btn" name="apply_coupon"
+                                                value="Apply coupon">Apply</button>
+                                        </div>
                                         </div>
                                         <div class="cart-totals-table">
                                             <table class="shop-table">
@@ -475,15 +517,10 @@
 @endsection
 
 @push('scripts')
-    {{-- <script>
-        var RAZORPAYKEY = "{{ env('RAZORPAY_MODE') == 'test' ? env('RAZORPAY_TEST_KEY') : env('RAZORPAY_LIVE_KEY') }}";
-    </script> --}}
+  
     <script>
         window.dbCartItems = @json($cart ?? []); 
     </script>
-    <script src="{{ asset('assets/front/js/checkouts.js') }}"></script>
-    {{-- <script src="https://checkout.razorpay.com/v1/checkout.js"></script> --}}
-
 
     <script>
         var USERID = "{{ Auth::guard('customer')->check() ? Auth::guard('customer')->user()->id : '' }}";
@@ -529,12 +566,7 @@
             }
 
 
-            if(isLoggedIn){
-                cartItems = window.dbCartItems; 
-            } else{
-                const cartItems = JSON.parse(localStorage.getItem('cartItems')) || [];
-            }
-            console.log("==========my cartItems=========",cartItems); 
+            const cartItems = JSON.parse(localStorage.getItem('cartItems')) || [];
             let subTotal = 0;
             cartItems.forEach(function(item) {
                 subTotal += item.price * item.quantity;
@@ -637,6 +669,96 @@
             $('.cancel').on('click', function() {
                 $('#new-address').hide();
                 $('#add-new-address').text('+ Add New Address');
+            });
+
+        });
+        
+        $(".qty-btn").off('click.changeQuantity').on('click.changeQuantity', function(e) {
+
+            e.preventDefault();
+            e.stopPropagation();
+
+            // Get only the current product's quantity group
+            let quantityGroup = $(this).closest('.quantity-group');
+
+            // Get current product's quantity input
+            let qtyInput = quantityGroup.find('.qty');
+
+            let oldValue = parseInt(qtyInput.val()) || 1;
+            let totalinvent = parseInt(qtyInput.attr('maxlength')) || 999;
+
+            let newVal = oldValue;
+
+            if ($(this).hasClass('inc')) {
+
+                if (oldValue < totalinvent) {
+                    newVal = oldValue + 1;
+                }
+
+            } else if ($(this).hasClass('dec')) {
+
+                if (oldValue > 1) {
+                    newVal = oldValue - 1;
+                }
+            }
+
+            $.ajax({
+                url: '/change-cart-product-quantity',
+                method: 'POST',
+                data: {
+                    cartId: qtyInput.data('cart-id'),
+                    productId: qtyInput.data('product-id'),
+                    productVariantId: qtyInput.data('variant-id'),
+                    quantity: newVal
+                },
+                headers: {
+                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+                },
+                success: function(response) {
+                    if (response.success) {
+                        qtyInput.val(response.new_quantity);
+                        //calculatePrice(response.userCart, response.new_quantity);
+                        console.log(window.dbCartItems.length)
+                        
+                        // Update quantity in dbCartItems
+                        if(window.dbCartItems.length) {
+                            if(window.dbCartItems.length > 1) {
+                                let cartItem = window.dbCartItems.find(item =>
+                                    item.id == qtyInput.data('cart-id') &&
+                                    item.product_id == qtyInput.data('product-id') &&
+                                    item.product_variant_combination_id == qtyInput.data('variant-id')
+                                );
+
+                                if (cartItem) {
+                                    cartItem.quantity = parseInt(response.new_quantity);
+                                }
+                            } else {
+                                window.dbCartItems[0].quantity = parseInt(response.new_quantity);
+                            }
+                            calculatePrice(window.dbCartItems);
+                            console.log('Increase Quantity',window.dbCartItems);
+                        } else {
+                            console.log(JSON.parse(localStorage.getItem('cartItems')));
+                                 let localCartItems = JSON.parse(localStorage.getItem('cartItems')) || [];
+
+                                let cartItem = localCartItems.find(item =>
+                                    item.product_id == qtyInput.data('product-id') &&
+                                    item.productVariantCombinationId == qtyInput.data('variant-id')
+                                );
+
+                                if (cartItem) {
+                                    cartItem.quantity = parseInt(response.new_quantity);
+                                }
+                                localStorage.setItem('cartItems', JSON.stringify(localCartItems));
+                                console.log(JSON.parse(localStorage.getItem('cartItems')));
+                                calculatePrice(localCartItems);
+                        }
+                    }
+                },
+                error: function(xhr) {
+                    console.error(xhr.responseText);
+                    // deliveryTimeEl.innerHTML = `<span style="color:red;">Invalid Pincode.</span>`;
+                }
             });
 
         });

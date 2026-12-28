@@ -27,8 +27,8 @@
                                      ?>
                                      <li class="product-item product">
                                          <div class="product-wrap">
-                                            <div class="product-image" data-product-id="{{ $product->id }}">
-                                                 <a href="@if(!empty($product->sku)){{ route('front-product.detail', ['product' => 'product', 'title' => productSlug($product->name) . '.html', 'sku' => $product->sku]) }} @endif">
+                                             <div class="product-image" data-product-id="{{ $product->id }}">
+                                                 <a href="{{ route('front-product.detail', ['product' => 'product', 'title' => productSlug($product->name) . '.html', 'sku' => $product->sku]) }}">
                                                      <div class="product-main-image">
                                                          <img src="{{ asset('uploads/products/' . $firstImage) }}"
                                                              alt="" class="main-image">
@@ -53,11 +53,14 @@
                                                 @if(!$discountExist)
                                                     <div class="top-left-badge">New In</div>
                                                 @endif     
+                                                 
+                                             </div>
+                                             <div class="product-content">
                                                  <div class="product-options">
                                                     <div class="product-option-item">
                                                          {{-- <div class="product-option-title">Size</div> --}}
                                                         <div class="product-addtocart-button">
-                                                            <a href="@if(isset($product->sku) && !empty($product->sku)){{ route('front-product.detail', ['product' => 'product', 'title' => productSlug($product->name) . '.html', 'sku' => $product->sku]) }} @endif" class="product-addtocart">
+                                                            <a href="{{ route('front-product.detail', ['product' => 'product', 'title' => productSlug($product->name) . '.html', 'sku' => $product->sku]) }}" class="product-addtocart">
                                                                  <div class="icon-cart-pro">
                                                                     <svg fill="#fff"
                                                                          height="20px" width="20px" version="1.1"
@@ -107,79 +110,33 @@
                                                          </div>
                                                      </div>
                                                  </div>
-                                             </div>
-                                             <div class="product-content">
-                                                <h5 class="product-title">
-                                                     <a href="@if(isset($product->sku) && !empty($product->sku)){{ route('front-product.detail', ['product' => 'product', 'title' => productSlug($product->name) . '.html', 'sku' => $product->sku]) }}@endif">{{ $product->name }}</a>
-                                                </h5>
-                                                @php 
-                                                    if(isset($priceDrop) && !empty($priceDrop)){
-                                                        $productId = $priceDrop->product_id;
-                                                        $discountAmount = $priceDrop->amount;
-                                                        if($priceDrop->gain_type == "drop"){
-                                                            if($productId == "all"){
-                                                                if($priceDrop->drop_type == "percentage"){
-                                                                    $mainPrice =$selling_price - (($discountAmount/100) * $selling_price) ; 
-                                                                }
-                                                                if($priceDrop->drop_type == "flat"){
-                                                                    $mainPrice = $selling_price - $discountAmount ; 
-                                                                }
-                                                            }
-                                                            else{
-                                                                $productIdArray = explode(",",$productId); 
-                                                                if(in_array($trending->id,$productIdArray)){
-                                                                    if ($priceDrop->drop_type == "percentage") {
-                                                                        $mainPrice = $selling_price - (($priceDrop->amount / 100) * $selling_price);
-                                                                    } elseif ($priceDrop->drop_type == "flat") {
-                                                                        $mainPrice = $selling_price - $priceDrop->amount;
-                                                                    }
-                                                                }
-                                                            }
-                                                        }
-                                                        if($priceDrop->gain_type == "gain"){
-                                                            if($productId == "all"){
-                                                                if($priceDrop->drop_type == "percentage"){
-                                                                    $mainPrice =$selling_price + (($discountAmount/100) * $selling_price) ; 
-                                                                }
-                                                                if($priceDrop->drop_type == "flat"){
-                                                                    $mainPrice = $selling_price + $discountAmount ; 
-                                                                }
-                                                            }
-                                                            else{
-                                                                $productIdArray = explode(",",$productId); 
-                                                                if(in_array($trending->id,$productIdArray)){
-                                                                    if ($priceDrop->drop_type == "percentage") {
-                                                                        $mainPrice = $selling_price + (($priceDrop->amount / 100) * $selling_price);
-                                                                    } elseif ($priceDrop->drop_type == "flat") {
-                                                                        $mainPrice = $selling_price + $priceDrop->amount;
-                                                                    }
-                                                                }
-                                                            }
-                                                        }    
-                                                    }
-                                                @endphp
-                                                <div class="product-price">
+                                                 <div class="product-option-item">
+                                                    <h5 class="product-title">
+                                                         <a
+                                                         href="{{ route('front-product.detail', ['product' => 'product', 'title' => productSlug($product->name) . '.html', 'sku' => $product->sku]) }}">{{ $product->name }}</a>
+                                                    </h5>
+                                                    <div class="product-wishlist wishlist">
+                                                         <span class="icon-top addtoWishList"
+                                                             data-product-id="{{ $product->id }}">
+                                                             @if (isset($isWishlisteddata))
+                                                                 <i
+                                                                     class="{{ in_array($product->id, $isWishlisteddata) ? 'fa-solid' : 'fa-regular' }} fa-heart"></i>
+                                                             @else
+                                                                 <i class="fa-regular fa-heart"></i>
+                                                             @endif
+                                                         </span>
+                                                    </div>
+                                                 </div>
+                                                 <div class="product-price">
                                                      @if ($discount_product > 0)
                                                          <del>₹ {{ floor($buying_price) }}</del>
                                                      @endif
-                                                     <ins>₹ @if(isset($priceDrop) && !empty($priceDrop) && $mainPrice > 0) {{ $mainPrice }} @else {{ floor($selling_price) }} @endif </ins>
+                                                     <ins>₹ {{ floor($selling_price) }}</ins>
                                                     @if(!empty($discountAmountText))
                                                         <span class="single-product-priceoff" id="discountShow">{{ $discountAmountText }}</span>
                                                     @endif 
-                                                </div>
-
-                                                <div class="product-wishlist wishlist">
-                                                     <span class="icon-top addtoWishList"
-                                                         data-product-id="{{ $product->id }}">
-                                                         @if (isset($isWishlisteddata))
-                                                             <i
-                                                                 class="{{ in_array($product->id, $isWishlisteddata) ? 'fa-solid' : 'fa-regular' }} fa-heart"></i>
-                                                         @else
-                                                             <i class="fa-regular fa-heart"></i>
-                                                         @endif
-                                                     </span>
                                                  </div>
-
+                                                
                                              </div>
                                          </div>
                                      </li>

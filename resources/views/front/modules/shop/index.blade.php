@@ -45,13 +45,10 @@
                 <div class="page-header text-center">
                     <h1 class="page-title" id="pageTitle">{{ ucwords($category->name) }}</h1>
                 </div>
-                <div class="content-area">
+                <div class="content-area" onclick="toggleSidebaar">
                     <div class="product-cat-page">
                         <div class="filter_left_sidebar">
-                            <div class="filter-top">
-                                <h4 class="filter_head">Filters</h4>
-                                <button class="filter-close"><img src={{ asset('assets/images/close_icon.png') }} alt="img"></button>
-                            </div>
+                            <h4 class="filter_head">Filters</h4>
                             <div class="filter_left_sidebar_inner">
                                 <div class="filter_left_sidebar_box active">
                                     <div class="inner_filter_sec">
@@ -167,7 +164,7 @@
                                         </div>
                                     </div>
                                 </div>
-                                <div class="filter_left_sidebar_box">
+                                {{-- <div class="filter_left_sidebar_box">
                                     <div class="inner_filter_sec">
                                         <h5 class="filter_tab_head">
                                             Colors
@@ -187,24 +184,21 @@
                                             </div>
                                         </div>
                                     </div>
-                                </div>
+                                </div> --}}
 
                             </div>
                         </div>
                     </div>
-                    <div class="filter-overlay"></div>
                     {{-- <div class="product-filter-overlay"></div>  --}}
                     <div class="products-area">
                         <div class="product-area-top-sec">
-                            <span class="tracking-count"><b>Total Product:</b> {{ $totalResults }}</span>
+                            <span class="tracking-count"><b>Total:</b> {{ $results->count() }}</span>
                             <div class="sort_by_wrapper">
-                                <button class="filter-btn">
-                                    <img src="{{ asset('assets/images/filter_icon.png') }}" alt="img"></button>
                                 <span class="sort_by_label">Sort By :</span>
 
                                 <div class="sort_select_box">
                                     <select name="sortBy" id="sortBy">
-                                        <option value="">Recommended</option>
+                                        <option value="">Select Recommended</option>
                                         <option value="best_seller">Best Seller</option>
                                         <option value="is_featured">Featured</option>
                                         <option value="trending">Trending</option>
@@ -218,7 +212,7 @@
                                     </span>
                                 </div>
                             </div>
-                            <div class="product-display-mode">
+                            <div class="product-display-mode"> 
                                 <div id="grid" class="">
                                     <a href="javascript:void(0)" title="2 Column"><span></span><span></span></a>
                                 </div>
@@ -235,7 +229,7 @@
                             </div>
                         </div>
                         <ul class="products column-3" id="product-list">
-                            @include('front.modules.shop.load_more_data_new')
+                            @include('front.modules.shop.load_more_data')
                         </ul>
                         <div id="productLoader" style="display:none; text-align:center;"></div>
                     </div>
@@ -298,6 +292,11 @@
             //         }
             //     });
             // });
+        </script>
+        <script>
+            function toggleSidebaar(){
+                document.getElementById("sidebaar").classList.toggle("active")
+            }
         </script>
 
         <script>
@@ -411,7 +410,6 @@
 </style>
 <script src="https://code.jquery.com/jquery-4.0.0.min.js"></script>
 <script>
- 
     var url = "{{ route('front-get-category') }}";
 
     function getSubCategory() {
@@ -531,7 +529,7 @@
         const scrollTop = window.scrollY;
         const windowHeight = window.innerHeight;
         const documentHeight = document.documentElement.scrollHeight;
-        if (scrollTop + windowHeight >= documentHeight - 500) {
+        if (scrollTop + windowHeight >= documentHeight - 1500) {
             loading = true;
             $.ajax({
                 url: window.location.href,
@@ -569,7 +567,5 @@
             });
         }
 
-        
     });
-
 </script>

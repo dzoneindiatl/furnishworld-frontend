@@ -66,4 +66,9 @@ class ProductVariantCombination extends Model {
     {
         return $this->belongsTo(ProductVariantCombination::class, 'id');
     }
+
+    public function product()
+    {
+        return $this->belongsTo(Product::class, 'product_id');
+    }
 }// end EmailAction class

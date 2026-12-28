@@ -56,7 +56,6 @@ $(document).ready(function () {
             })
             .then(response => response.json())
             .then(data => {
-                console.log(data);
                 if (data.success) {
                     alert(data.message);
                     window.location.reload();
@@ -111,7 +110,6 @@ $(document).ready(function () {
                 url: '/get-cities/' + stateId,
                 type: 'GET',
                 success: function (response) {
-                   // console.log(response);
                     var options = '<option value="">Select City</option>';
                     $.each(response, function (id, name) {
                         var selected = (id == selectedCityId) ? 'selected' : '';
@@ -160,7 +158,6 @@ $(document).ready(function () {
                 dataType: 'json',
                 success: function (response) {
                     
-                    //console.log(response);
                     // Populate fields
                     $('#editAddressForm select[name="country"]').val(response.country);
                     $('#editAddressForm input[name="firstname"]').val(response.firstname);
@@ -176,92 +173,12 @@ $(document).ready(function () {
                     $('#editAddressForm input[name="address_place_type"][value="' + response.address_place_type + '"]').prop('checked', true);
                 },
                 error: function (xhr) {
-                    console.log(xhr.responseText);
                     alert('Something went wrong while fetching address.');
                 }
             });
         });
     });
 
-    // Already script working in script.blade file 
-    // $(document).ready(function () {
-    //     $('#updateAddressBtn').on('click', function (e) {
-    //         e.preventDefault();
-    
-    //         // Clear previous errors
-    //         $('#editAddressForm input, #editAddressForm select').removeClass('is-invalid');
-    //         $('.error-msg').remove();
-    
-    //         // let isValid = true;
-    
-    //         // const requiredFields = [
-    //         //     { name: 'country', selector: '#country', invalidValue: 'Country/Region' },
-    //         //     { name: 'firstname', selector: 'input[name="firstname"]' },
-    //         //     { name: 'lastname', selector: 'input[name="lastname"]' },
-    //         //     { name: 'address', selector: 'input[name="address"]' },
-    //         //     { name: 'state', selector: '#state', invalidValue: 'State' },
-    //         //     { name: 'city', selector: '#city', invalidValue: 'City' },
-    //         //     { name: 'pinCode', selector: 'input[name="pinCode"]' },
-    //         //     { name: 'phone', selector: 'input[name="phone"]' }
-    //         // ];
-    
-    //         // // Validate each field
-    //         // requiredFields.forEach(field => {
-    //         //     const el = $(field.selector);
-    //         //     const val = el.val()?.trim();
-    
-    //         //     if (!val || (field.invalidValue && val === field.invalidValue)) {
-    //         //         el.addClass('is-invalid');
-    //         //         el.after('<span class="error-msg text-danger">This field is required.</span>');
-    //         //         isValid = false;
-    //         //     }
-    //         // });
-    
-    //         // // Validate radio button
-    //         // if (!$('input[name="address_place_type"]:checked').val()) {
-    //         //     $('input[name="address_place_type"]').last().closest('.inner_check_box')
-    //         //         .append('<span class="error-msg text-danger d-block mt-2">Please select address type.</span>');
-    //         //     isValid = false;
-    //         // }
-    
-    //         // if (!isValid) return;
-    
-    //         // Serialize form data
-    //         const formData = $('#editAddressForm').serialize();
-            
-    //         console.log(formData);
-    
-    //         // AJAX submission
-    //         $.ajax({
-    //             url: '/update-address', // Change to your actual route
-    //             method: 'POST',
-    //             data: formData,
-    //             headers: {
-    //                 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') // Required for Laravel
-    //             },
-    //             success: function (response) {
-    //                 if (response.success) {
-    //                     alert('Address updated successfully!');
-    //                     $('#edit-address').modal('hide');
-    //                     // Optionally reload address list
-    //                     location.reload();
-    //                 } else {
-    //                     alert(response.message || 'Failed to update address.');
-    //                 }
-    //             },
-    //             error: function (xhr) {
-    //                 console.log(xhr.responseText);
-    //                 alert('Something went wrong. Please try again.');
-    //             }
-    //         });
-    //     });
-    
-    //     // Cancel button action
-    //     $('#cancelAddressBtn').on('click', function () {
-    //         $('#edit-address').modal('hide');
-    //     });
-    // });
-    
     // Copy to clipboard
    document.getElementById('copyBtn').addEventListener('click', function () {
     const btn = this;

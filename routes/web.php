@@ -41,10 +41,6 @@ Route::get('/filter-new-arrivals/{categoryId}', [HomeController::class, 'filterN
 Route::get('/best-seller-filter', [HomeController::class, 'bestSellerFilter'])->name('front.best.seller.filter');
 Route::get('/cart/view', [HomeController::class, 'viewBag'])->name('product.viewBag');
 Route::post('/product/recently-viewed-products', [ShopController::class, 'getRecentlyViewed']);
-Route::post('/ccavenue/callback', [CheckoutController::class, 'ccavenueCallback'])->name('checkout.ccavenue.callback');
-Route::post('/ccavenue/response', [CheckoutController::class, 'ccavenueCallback'])->name('checkout.ccavenue.response');
-Route::post('/ccavenue/cancel', [CheckoutController::class, 'ccavenueCallback'])->name('checkout.ccavenue.cancel');
-Route::get('/ccavenue/order-success/{order_id}', [OrderController::class, 'orderSuccess'])->name('ccavenue.order.success');
 Route::post('/submit-bulk-order', [BulkOrderController::class, 'submitBulkOrder'])->name('bulk.order.submit');
 Route::post('/wholesale-enquiry', [App\Http\Controllers\Front\WholesaleEnquiryController::class, 'store'])->name('wholesale-enquiry');
 Route::post('/franchise-enquiry', [App\Http\Controllers\Front\WholesaleEnquiryController::class, 'franchiseStore'])->name('franchise-enquiry');
@@ -57,11 +53,13 @@ Route::get('/blogs', [HomeController::class, 'blogList'])->name('blog.blog');
 Route::get('/blog-details/{slug}', [HomeController::class, 'blogDetails'])->name('blog.detail');
 Route::match(['get', 'post'], '/check-delevery', [CartController::class, 'checkDelevery'])->name('check.delevery');
 
-Route::post('subscribers/create', [HomeController::class, 'storeNewsletterRecord'])->name('create-subscriber');
-
+Route::post('subscribers/create',[HomeController::class,'storeNewsletterRecord'])->name('create-subscriber'); 
 Route::post('/payu/response', [CheckoutController::class, 'payuCallback'])->name('payu.response');
 Route::get('/payu/order-success/{order_id}', [OrderController::class, 'orderSuccess'])->name('payu.order.success');
-
+Route::post('/ccavenue/callback', [CheckoutController::class, 'ccavenueCallback'])->name('checkout.ccavenue.callback');
+Route::post('/ccavenue/response', [CheckoutController::class, 'ccavenueCallback'])->name('checkout.ccavenue.response');
+Route::post('/ccavenue/cancel', [CheckoutController::class, 'ccavenueCallback'])->name('checkout.ccavenue.cancel');
+Route::get('/ccavenue/order-success/{order_id}', [OrderController::class, 'orderSuccess'])->name('ccavenue.order.success');
 Route::post('/set-currency', [HomeController::class, 'setCurrency'])->name('set-currency');
 Route::match(['get', 'post'], 'variant-combination/prices', [HomeController::class, 'variantCombinationPrices'])->name('variant.combination.prices');
 
@@ -70,8 +68,9 @@ Route::get('/get-cities/{state_id}', [App\Http\Controllers\Front\HomeController:
 Route::name('front-')->group(function () {
     Route::get('/', [App\Http\Controllers\Front\HomeController::class, 'index'])->name('home.index');
     Route::get('/shop/{categoryId?}/{subCategoryId?}/{childCategoryId?}', [App\Http\Controllers\Front\ShopController::class, 'index'])->name('shop.index');
+    Route::post('/add-review', [App\Http\Controllers\Front\DashboardController::class, 'addReview'])->name('user.addReview');
 
-    Route::middleware(['GuestCustomer'])->group(function () {
+    Route::middleware(['GuestCustomer'])->group(function () {        
         Route::get('/login', [App\Http\Controllers\Front\Auth\AuthController::class, 'login'])->name('user.login');
         Route::get('/signup', [App\Http\Controllers\Front\Auth\AuthController::class, 'signup'])->name('user.signup');
         Route::post('/sign-in', [App\Http\Controllers\Front\Auth\AuthController::class, 'postLogin'])->name('user.postLogin');
@@ -103,7 +102,7 @@ Route::name('front-')->group(function () {
         Route::get('/addresses/delete-address/{addressId}', [App\Http\Controllers\Front\DashboardController::class, 'deleteAddress'])->name('user.deleteAddress');
         Route::get('/orders', [App\Http\Controllers\Front\DashboardController::class, 'orders'])->name('user.orders');
 
-        /* new dashboard routes */
+       /* new dashboard routes */
         Route::get('/mypurchase', [App\Http\Controllers\Front\DashboardController::class, 'myPurchase'])->name('user.myPurchase');
         Route::get('/mypurchasedetail/{id}', [App\Http\Controllers\Front\DashboardController::class, 'myPurchaseDetail'])->name('user.myPurchaseDetail');
         Route::get('/accountsetting', [App\Http\Controllers\Front\DashboardController::class, 'accountSetting'])->name('user.accountSetting');
@@ -122,37 +121,44 @@ Route::name('front-')->group(function () {
 
         Route::any('/save-user-address', [App\Http\Controllers\Front\CheckoutController::class, 'saveAddress'])->name('user.save_address');
         Route::get('/get-user-address/{addressId}', [App\Http\Controllers\Front\CheckoutController::class, 'getUserAddress'])->name('user.get_user_address');
-        Route::post('/update-address', [App\Http\Controllers\Front\CheckoutController::class, 'updateAddress'])->name('user.update_user_address');
+        
         Route::get('/get-user-wallet/{user_id}', [App\Http\Controllers\Front\CheckoutController::class, 'getuserWallet']);
 
-        Route::POST('/place-order', [App\Http\Controllers\Front\CheckoutController::class, 'placeOrder']);
         Route::any('/checkout-callback', [App\Http\Controllers\Front\CheckoutController::class, 'checkout_callback'])->name('product.checkout.callback');
         Route::get('/order-details/{orderId}', [App\Http\Controllers\Front\OrderController::class, 'orderDetails']);
         //Route::get('/order-confirm/{id}', [App\Http\Controllers\Front\HomeController::class, 'order_confirm'])->name('user.order.confirm');
-        Route::get('/checkout', [HomeController::class, 'checkoutBag'])->name('product.checkoutBag');
+        //Route::get('/checkout', [HomeController::class, 'checkoutBag'])->name('product.checkoutBag');
         Route::match(['get', 'post'], '/orders/change-status', [OrderController::class, 'change_status'])->name('orders.change-status');
         Route::post('/cancel-order-submit', [OrderController::class, 'submitCancelOrder'])->name('cancel.order.submit');
         Route::post('/refund-submit', [OrderController::class, 'submitRefundRequest'])->name('refund.submit');
-        Route::get('/order-success/{order_id}', [OrderController::class, 'orderSuccess'])->name('order.success');
-        Route::post('/add-review', [App\Http\Controllers\Front\DashboardController::class, 'addReview'])->name('user.addReview');
+        
         Route::post('/wishlist/toggle', [App\Http\Controllers\Front\DashboardController::class, 'toggle'])->name('addwish');
         Route::match(['get', 'post'], '/orders/generate-invoice/{id}', [OrderController::class, 'generateNewInvoice'])->name('orders.generate.invoice');
         Route::match(['post'], '/orders/generate-items-invoice', [OrderController::class, 'generateItemsInvoice'])->name('orders.generate.items.invoice');
         Route::match(['get', 'post'], '/get-shipping-address', [CheckoutController::class, 'getShippingData'])->name('get.shipping.address');
 
-        Route::post('order/cancel', [CheckoutController::class, 'orderCancelled'])->name('order.cancel');
-        Route::post('order/delivered', [CheckoutController::class, 'orderReturn'])->name('order.return');
+        Route::post('order/cancel',[CheckoutController::class,'orderCancelled'])->name('order.cancel');
+        Route::post('order/delivered',[CheckoutController::class,'orderReturn'])->name('order.return');
     });
+    
+    Route::get('/checkout', [HomeController::class, 'checkoutBag'])->name('product.checkoutBag');
+    Route::post('/update-address', [App\Http\Controllers\Front\CheckoutController::class, 'updateAddress'])->name('user.update_user_address');
+    Route::post('/remove-buy-now', [CartController::class, 'removeBuyNow'])
+    ->name('product.removeBuyNow');
+    Route::post('/buy-now', [CartController::class, 'buyNow'])->name('product.buyNow');
+    Route::POST('/place-order', [App\Http\Controllers\Front\CheckoutController::class, 'placeOrder']);
+    Route::get('/order-success/{order_id}', [OrderController::class, 'orderSuccess'])->name('order.success');
 
-    Route::get('header-product-search', [HomeController::class, 'headerProductSearch'])->name('header-product-search');
+    Route::get('header-product-search',[HomeController::class,'headerProductSearch'])->name('header-product-search'); 
     Route::get('/product/{product}/{title}/{sku}', [HomeController::class, 'productDetail'])->name('product.detail');
-
-    Route::get('get/sub/child/category', [HomeController::class, 'getSubAndChildCategory'])->name('get-category');
-    Route::post('/remove-cart-product', [HomeController::class, 'removeCartProduct'])->name('remove-cart-product');
-
-    Route::get('get-product-variant-image', [HomeController::class, 'getProductVariantImages'])->name('product-variant-image');
-});
-
+    Route::get('get/sub/child/category',[HomeController::class,'getSubAndChildCategory'])->name('get-category'); 
+    Route::post('/remove-cart-product',[HomeController::class,'removeCartProduct'])->name('remove-cart-product');
+    Route::post('/change-cart-product-quantity',[HomeController::class,'changeCartProductQuantity'])->name('change-cart-product-quantity');
+    Route::get('get-product-variant-image',[HomeController::class,'getProductVariantImages'])->name('product-variant-image'); 
+    
+    });
+    
 Route::post('/checkVarientStock', [App\Http\Controllers\Front\HomeController::class, 'variantStockCheck'])->name('variant.stock.check');
 Route::get('product/collection/{slug}', [HomeController::class, 'collectionListing'])->name('collections.show');
 Route::get('{path}', [HomeController::class, 'productListing'])->where('path', '.*')->name('category.show');
+

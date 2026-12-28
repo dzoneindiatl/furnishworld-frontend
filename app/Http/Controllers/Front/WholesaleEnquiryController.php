@@ -56,7 +56,7 @@ class WholesaleEnquiryController extends Controller
         $request->validate([
             'name'          => 'required|string|max:255',
             'email'         => 'nullable|email|max:255',
-            'phone'         => 'nullable|max:20',
+            'phone_number'         => 'nullable|max:20',
             'subject'          => 'nullable|max:500',
            'message'       => 'required|string',
            ]);

@@ -413,7 +413,67 @@ class CartController extends Controller
             ], 500);
         }
     }
+    
+    public function buyNow(Request $request)
+    {
+        $validated = $request->validate([
+            'product_id' => ['required', 'integer', 'exists:products,id'],
+            'quantity' => ['required', 'integer', 'min:1'],
+            'selected_variants' => ['nullable', 'array'],
+        ]);
 
+
+        $combinationId = null;
+        $selectedVariants = $validated['selected_variants'] ?? [];
+
+        if (!empty($selectedVariants)) {
+            $variantValueIds = VariantValue::whereIn('name', array_values($selectedVariants))
+                ->pluck('id', 'name');
+
+            $variantIds = collect($selectedVariants)
+                ->map(fn ($name) => $variantValueIds[$name] ?? null);
+
+            if ($variantIds->contains(null)) {
+                return response()->json([
+                    'message' => 'The selected product option is invalid.'
+                ], 422);
+            }
+
+            $combination = ProductVariantCombination::where('product_id', $validated['product_id'])
+                ->where('combination_id', json_encode($variantValueIds->values()->all()))
+                ->first();
+
+            if (!$combination) {
+                return response()->json([
+                    'message' => 'The selected product combination was not found.',
+                ], 422);
+            }
+
+            $combinationId = $combination->id;
+        }
+
+        $request->session()->put('buy_now', [
+            'product_id' => (int) $validated['product_id'],
+            'quantity' => (int) $validated['quantity'],
+            'product_variant_combination_id' => $combinationId,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'redirect_url' => route('front-product.checkoutBag'),
+        ]);
+    }
+
+    public function removeBuyNow(Request $request)
+    {
+        $request->session()->forget('buy_now');
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Buy Now product removed successfully.',
+            'redirect_url' => route('product.viewBag')
+        ]);
+    }
     public function addToWishlist(Request $request)
     {
         try {

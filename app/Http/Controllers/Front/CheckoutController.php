@@ -114,13 +114,32 @@ class CheckoutController extends Controller
     public function updateAddress(Request $request)
     {
         $user = Auth::guard('customer')->user();
-
+        
         $postData = $request->all();
+        $address = '';
         if (isset($postData['addressId']) && !empty($postData['addressId'])) {
             $address = UserAddress::where('id', $postData['addressId'])->firstOrFail();
-        } else {
+        }
+ 
+        if(!$user) {
+            $user = User::where('email',$postData['email'])->first();
+            if(!$user){
+                $user = new User();
+            }
+            $user->user_role_id = 4;
+            $user->name = $postData['firstname'] . ' ' . $postData['lastname'];
+            $user->email = $postData['email'];
+            $user->phone_number = $postData['phone'];
+            $user->is_active = 0;
+            $user->is_approved = 0;
+            $user->save();
+            $address = UserAddress::where('email', $postData['email'])->where('type', $postData['type'])->first();
+        }
+
+        if(!$address) {
             $address = new UserAddress();
         }
+
         $address->name = $postData['firstname'] . ' ' . $postData['lastname'];
         $address->type = $postData['type'];
         $address->user_id = $user->id;
@@ -136,6 +155,12 @@ class CheckoutController extends Controller
         $address->address_type = $postData['address_place_type'];
         $address->save();
 
+         if($postData['type'] == 'billing'){
+            session()->put('billing_address', $address);
+        } else {
+            session()->put('shipping_address', $address);
+        }
+
         return response()->json(['success' => true, 'message' => 'Address updated successfully.']);
     }
 
@@ -144,8 +169,16 @@ class CheckoutController extends Controller
         $resp = [];
         info("-----------request-all--------", [$request->all()]);
         // Backend Order validation 
-        $login_user_id = Auth::guard('customer')->user()->id;
-        $userAvailableWalletAmount = $this->getuserWallet($login_user_id);
+        $login_user_id = '';
+        $userAvailableWalletAmount = 0;
+        if(Auth::guard('customer')->user()) {
+            $login_user_id = Auth::guard('customer')->user()->id;
+            $userAvailableWalletAmount = $this->getuserWallet($login_user_id);
+        }
+
+        if(empty($login_user_id)) {
+            $login_user_id = $request->userId;
+        }
 
         $codMaxLimit = 12000;
         $invoiceSetting = InvoiceSetting::where('prefix', 'site')->first();
@@ -170,7 +203,7 @@ class CheckoutController extends Controller
 
         if (!empty($request->cartItems)) {
             foreach ($request->cartItems as $cart) {
-                $productId = $cart['product_id'];
+                $productId = isset($cart['product_id']) ? $cart['product_id'] : $cart['productId'];
                 $quantity = $cart['quantity'];
 
                 $product = Product::where('id', $productId)->first();
@@ -245,7 +278,8 @@ class CheckoutController extends Controller
                 $request->shippingcharge,
                 $request->billing_id,
                 $request->shipping_id,
-                $request->cartItems
+                $request->cartItems,
+                $request->userId,
             );
             $resp['success'] = true;
             $resp['message'] = "Success";
@@ -464,7 +498,7 @@ class CheckoutController extends Controller
         } elseif ($request->payment_mode == 'wallet') {
             $order_number = $this->random_strings(8);
 
-            $order_id = $this->createOrder($ip_address, $request->payment_mode, $request->wallet_amount, 'received', $request->coupon_id, $request->coupon_discount, $request->wallet_amount, $request->shippingcharge, $request->billing_id, $request->shipping_id, $request->cartItems);
+            $order_id = $this->createOrder($ip_address, $request->payment_mode, $request->wallet_amount, 'paid', $request->coupon_id, $request->coupon_discount, $request->wallet_amount, $request->shippingcharge, $request->billing_id, $request->shipping_id, $request->cartItems);
             Order::find($order_id)->update([
                 'payment_status' => 'paid',
             ]);
@@ -556,13 +590,13 @@ class CheckoutController extends Controller
         $encryptedResponse = $request->input('encResp');
         if (!is_string($encryptedResponse) || $encryptedResponse === '') {
             Log::warning('CCAvenue callback did not include an encrypted response.');
-            return redirect()->route('product.checkoutBag')->with('error', 'Payment could not be verified. Please try again.');
+             return redirect()->route('front-product.checkoutBag')->with('error', 'Payment could not be verified. Please try again.');
         }
 
         $workingKey = config('services.ccavenue.working_key');
         if (empty($workingKey)) {
             Log::error('CCAvenue callback received while the working key is not configured.');
-            return redirect()->route('product.checkoutBag')->with('error', 'Payment could not be verified. Please contact support.');
+            return redirect()->route('front-product.checkoutBag')->with('error', 'Payment could not be verified. Please contact support.');
         }
 
         try {
@@ -572,7 +606,7 @@ class CheckoutController extends Controller
             Log::warning('CCAvenue callback response could not be decrypted.', [
                 'exception' => $exception->getMessage(),
             ]);
-            return redirect()->route('product.checkoutBag')->with('error', 'Payment could not be verified. Please try again.');
+            return redirect()->route('front-product.checkoutBag')->with('error', 'Payment could not be verified. Please try again.');
         }
 
         $gatewayOrderId = $gatewayResponse['order_id'] ?? '';
@@ -582,7 +616,7 @@ class CheckoutController extends Controller
             Log::warning('CCAvenue callback does not match an active checkout.', [
                 'gateway_order_id' => $gatewayOrderId,
             ]);
-            return redirect()->route('product.checkoutBag')->with('error', 'This payment session has expired. Please place your order again.');
+            return redirect()->route('front-product.checkoutBag')->with('error', 'This payment session has expired. Please place your order again.');
         }
 
         $expectedAmount = number_format((float) $checkout['amount'], 2, '.', '');
@@ -600,7 +634,7 @@ class CheckoutController extends Controller
                 'order_status' => $gatewayResponse['order_status'] ?? null,
                 'received_amount' => $gatewayResponse['amount'] ?? null,
             ]);
-            return redirect()->route('product.checkoutBag')->with('error', 'Payment was not completed. You can try placing the order again.');
+            return redirect()->route('front-product.checkoutBag')->with('error', 'Payment was not completed. You can try placing the order again.');
         }
 
         $orderId = $this->createOrder(
@@ -638,7 +672,7 @@ class CheckoutController extends Controller
         if (empty($payu['key']) || empty($payu['salt']) || empty($response['hash'])) {
             Log::warning('PayU callback is missing required verification data.');
 
-            return redirect()->route('product.checkoutBag')
+             return redirect()->route('front-product.checkoutBag')
                 ->with('error', 'Payment could not be verified. Please contact support.');
         }
 
@@ -668,14 +702,14 @@ class CheckoutController extends Controller
         if (!hash_equals($expectedHash, (string) $response['hash'])) {
             Log::warning('PayU callback hash verification failed.', ['txnid' => $txnid]);
 
-            return redirect()->route('product.checkoutBag')
+             return redirect()->route('front-product.checkoutBag')
                 ->with('error', 'Payment could not be verified. Please try again.');
         }
 
         if (!$checkout) {
             Log::warning('PayU callback has no matching active checkout.', ['txnid' => $txnid]);
 
-            return redirect()->route('product.checkoutBag')
+             return redirect()->route('front-product.checkoutBag')
                 ->with('error', 'This payment session has expired. Please contact support.');
         }
 
@@ -688,14 +722,14 @@ class CheckoutController extends Controller
         ) {
             Log::warning('PayU callback did not match the checkout.', ['txnid' => $txnid]);
 
-            return redirect()->route('product.checkoutBag')
+            return redirect()->route('front-product.checkoutBag')
                 ->with('error', 'Payment could not be matched to your order. Please contact support.');
         }
 
         if (strtolower((string) $status) !== 'success') {
             Cache::forget('payu_checkout:' . $txnid);
 
-            return redirect()->route('product.checkoutBag')
+            return redirect()->route('front-product.checkoutBag')
                 ->with('error', 'Payment was not completed. You can try placing the order again.');
         }
 
@@ -749,6 +783,7 @@ class CheckoutController extends Controller
 
     public function createOrder($ip_address, $payment_method, $amount, $order_status, $coupon_id, $coupon_discount, $wallet_amount = 0, $shippingcharge, $billingId, $shippingId, $checkout_data, $userId = null)
     {
+        $buyNow = session('buy_now');
         $debitFromWallet = 0;
         $user = $userId ? User::findOrFail($userId) : Auth::guard('customer')->user();
         $user_id = $user->id;
@@ -771,7 +806,18 @@ class CheckoutController extends Controller
 
         $taxPrice = 0;
         foreach ($checkout_data as $item) {
-            $taxPrice += $item['tax_price'];
+            if(isset($item['tax_price'])) {
+                $taxPrice += $item['tax_price'];
+            } else {
+                $rawTaxArr = html_entity_decode($item['rawTaxArr'] ?? '');
+                $taxArr = json_decode($rawTaxArr, true);
+                foreach ($taxArr ?? [] as $tax) {
+                    $taxOption = $tax['tax_option'] ?? null;
+                    $taxRate = (float) ($tax['tax_rate'] ?? 0);
+                
+                    $taxPrice += $taxRate;
+                }
+            }
         }
 
         $order = new Order;
@@ -804,7 +850,6 @@ class CheckoutController extends Controller
         $order->total = floor($amount);
         $order->payment_method = $payment_method;
         $order->payment_status = $order_status;
-        $order->payment_status = 'pending';
         $order->ip_address = $ip_address;
         $order->save();
 
@@ -884,6 +929,20 @@ class CheckoutController extends Controller
             $discountAmt = ($applyDiscount && $couponAppliedQty) ? round($coupon_discount / $couponAppliedQty, 2) : 0;
             $total_discount = $discountAmt * $item['quantity'];
 
+            if(!isset($item['tax_price'])) {
+                $rawTaxArr = html_entity_decode($item['rawTaxArr'] ?? '');
+                $taxArr = json_decode($rawTaxArr, true);
+                foreach ($taxArr ?? [] as $tax) {
+                    $taxOption = $tax['tax_option'] ?? null;
+                    $taxRate = (float) ($tax['tax_rate'] ?? 0);
+                    $taxId = (float) ($tax['id'] ?? 0);
+                }
+
+                $item['tax_price'] = $taxRate;
+                $item['tax_rate'] = $taxRate;
+                $item['tax_id'] = $taxId;
+            }
+
             $order_items = new OrderItem;
             $order_items->order_id = $order_id;
             $order_items->product_id = $item['product_id'];
@@ -962,7 +1021,9 @@ class CheckoutController extends Controller
         $orderNotifications->message = 'A new order has been placed with Order ID: ' . $order_id;
         $orderNotifications->save();
 
-        Cart::where('user_id', $user_id)->delete();
+        if(!$buyNow) {
+            Cart::where('user_id', $user_id)->delete();
+        }
 
         //Generating Invoice
         $invoicePath = $this->generateInvoiceAmit($checkout_data, $order_id);
@@ -994,34 +1055,22 @@ class CheckoutController extends Controller
             $discountAmt = ($applyDiscount && $couponAppliedQty) ? round($coupon_discount / $couponAppliedQty, 2) : 0;
             $total_discount = $discountAmt * $item['quantity'];
             $variants = [];
-            // foreach ($item['selectedVariants'] as $key => $val) {
-            //     $variants[] = ucfirst($key) . ': ' . $val;
-            // }
-            // $orderDetails .= '<tr>
-            //                     <td><img src="' . $item['image'] . '" width="90" alt="' . $item['name'] . '"></td>
-            //                     <td>' . $item['name'] . '</td>
-            //                     <td>' . $item['quantity'] . '</td>
-            //                     <td>' . (($item['quantity'] * $item['sellingPrice']) - $total_discount) . '</td>
-            //                    <td>' . implode(', ', $variants) . '</td>
-            //                 </tr>';
         }
-
-        // $orderDetails .= '</table>';
 
 
         // 3. Placeholder Data
-        // $data = [
-        //     'CUSTOMER_NAME' => $customerName,
-        //     'ORDER_ID'      => $ordernumber,
-        //     'ORDER_DETAILS' => $orderDetails,
-        // ];
+        $data = [
+         'CUSTOMER_NAME' => $customerName,
+         'ORDER_ID'      => $ordernumber,
+         'ORDER_DETAILS' => $orderDetails,
+        ];
 
         // 4. Get Processed Template
-        // $template = EmailHelper::getProcessedTemplate('order-success', $data);
+        $template = EmailHelper::getProcessedTemplate('order-success', $data);
 
         // 5. Send Email
-        // Mail::to($customerEmail)->send(new orderSuccessEmail($template['subject'], $template['body']));
-
+        Mail::to($customerEmail)->send(new orderSuccessEmail($template['subject'], $template['body']));
+        
         return $order_id;
         // } catch (\Exception $e) {
         //     DB::rollback();

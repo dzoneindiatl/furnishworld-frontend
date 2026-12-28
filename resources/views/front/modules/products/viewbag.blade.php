@@ -34,75 +34,36 @@
                                                 <div class="cart-item">
                                                     <div class="cart-image">
                                                         <a href="javascript:void(0)"><img
-                                                                src="{{ $item['product']['images']['first'] }}"
+                                                                src="/uploads/products/{{ $item->image }}"
                                                                 alt=""></a>
                                                     </div>
                                                     <div class="cart-summery">
                                                         <div class="cart-summerydata">
                                                             <a href="javascript:void(0)"
                                                                 class="cart-title">{{ $item['product']['name'] }}</a>
+                                                            @if($item['productVariantCombination']['qty'] <= 0)
+                                                                <div class="out-of-stock-message">
+                                                                    <p class="error-msg" style="color: red;font-size: 16px;font-weight: bold; margin-bottom: 25px;">Out of Stock</p>
+                                                                </div>
+                                                            @else
                                                             <div class="cart-quantity">
                                                                 <div class="quantity-group">
                                                                     <a href="javascript:void(0)" class="dec qty-btn"></a>
-                                                                    <input type="text" id="quantity"
-                                                                        class="input-text qty" name="quantity"
-                                                                        value="{{ $item['quantity'] }}" maxlength="50">
+                                                                    <input type="text" 
+                                                                        class="input-text qty" name="quantity" data-cart-id="{{ $item->id }}"
+                                                                        value="{{ $item->quantity }}" maxlength="{{ $item['productVariantCombination']['qty'] }}">
                                                                     <a href="javascript:void(0)" class="inc qty-btn"></a>
                                                                 </div>
                                                             </div>
+                                                            @endif
                                                         </div>
                                                         <div class="cart-summeryprice">
-                                                            @php 
-                                                                if(isset($priceDrop) && !empty($priceDrop)){
-                                                                    $productId = $priceDrop->product_id;
-                                                                    $discountAmount = $priceDrop->amount;
-                                                                    if($priceDrop->gain_type == "drop"){
-                                                                        if($productId == "all"){
-                                                                            if($priceDrop->drop_type == "percentage"){
-                                                                                $mainPrice =$item['product']['selling_price'] - (($discountAmount/100) * $item['product']['selling_price']) ; 
-                                                                            }
-                                                                            if($priceDrop->drop_type == "flat"){
-                                                                                $mainPrice = $item['product']['selling_price'] - $discountAmount ; 
-                                                                            }
-                                                                        }
-                                                                        else{
-                                                                            $productIdArray = explode(",",$productId); 
-                                                                            if(in_array($item['product']['id'],$productIdArray)){
-                                                                                if ($priceDrop->drop_type == "percentage") {
-                                                                                    $mainPrice = $item['product']['selling_price'] - (($priceDrop->amount / 100) * $item['product']['selling_price']);
-                                                                                } elseif ($priceDrop->drop_type == "flat") {
-                                                                                    $mainPrice = $item['product']['selling_price'] - $priceDrop->amount;
-                                                                                }
-                                                                            }
-                                                                        }
-                                                                    }
-                                                                    if($priceDrop->gain_type == "gain"){
-                                                                        if($productId == "all"){
-                                                                            if($priceDrop->drop_type == "percentage"){
-                                                                                $mainPrice = $item['product']['selling_price'] + (($discountAmount/100) * $item['product']['selling_price']) ; 
-                                                                            }
-                                                                            if($priceDrop->drop_type == "flat"){
-                                                                                $mainPrice = $item['product']['selling_price'] + $discountAmount ; 
-                                                                            }
-                                                                        }
-                                                                        else{
-                                                                            $productIdArray = explode(",",$productId); 
-                                                                            if(in_array($item['product']['id'],$productIdArray)){
-                                                                                if ($priceDrop->drop_type == "percentage") {
-                                                                                    $mainPrice = $item['product']['selling_price'] + (($priceDrop->amount / 100) * $item['product']['selling_price']);
-                                                                                } elseif ($priceDrop->drop_type == "flat") {
-                                                                                    $mainPrice = $item['product']['selling_price'] + $priceDrop->amount;
-                                                                                }
-                                                                            }
-                                                                        }
-                                                                    }    
-                                                                }
-                                                            @endphp
                                                             <span class="cart-price">
-                                                                <del>₹ {{ $item['product']['buying_price'] }}</del>
-                                                                <ins>₹ @if(isset($priceDrop) && !empty($priceDrop)) {{ $mainPrice }} @else {{ $item['product']['selling_price'] }} @endif</ins>
+                                                                <del>₹ {{ $item->price }}</del>
+                                                                <ins>₹ {{ $item->sellingPrice }}</ins>
                                                             </span>
-                                                            <a href="#" data-index="{{ $key }}" class="remove remove_from_cart_button trash-icon close-product" data-cartid ="{{ $item['card_id'] }}">Remove</a>
+                                                            <a href="#" data-index="{{ $key }}"
+                                                                class="remove remove_from_cart_button trash-icon close-product" data-cartid="{{ $item->id }}">Remove</a>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -385,11 +346,15 @@ window.dbCartItems = @json($cart ?? []);
         }
 
         $(document).on('click', '.checkoutButton', function() {
-            if (isLoggedIn) {
+            
+            window.location.href = "{{ route('front-product.checkoutBag', ['checkout_type' => 'cart']) }}";
+            
+            /*if (isLoggedIn) {
                 window.location.href = "{{ route('front-product.checkoutBag') }}";
             } else {
                 window.location.href = "{{ route('front-user.login') }}";
             }
+                */
         });
 
         localStorage.removeItem('coupon_id');
@@ -397,19 +362,11 @@ window.dbCartItems = @json($cart ?? []);
         getCoupon();
 
         function applyCoupon(couponCode) {
-            console.log("=====coupon code=========",couponCode); 
             if (couponCode == '') {
                 showFlashMessage('Please enter coupon code!!!');
             }
-            let cartItems = ""; 
-            if(isLoggedIn){
-                cartItems = window.dbCartItems ; 
-                 console.log("========if=====cartItems=",cartItems);
-            }else{
-                cartItems = JSON.parse(localStorage.getItem('cartItems')) || [];
-                 console.log("========else=====cartItems=",cartItems);
-            }
-           
+
+            const cartItems = JSON.parse(localStorage.getItem('cartItems')) || [];
             let subTotal = 0;
             cartItems.forEach(function(item) {
                 subTotal += item.price * item.quantity;
@@ -514,6 +471,65 @@ window.dbCartItems = @json($cart ?? []);
                     }
                 }
             });
+        });
+        
+        $(".qty-btn").off('click.changeQuantity').on('click.changeQuantity', function(e) {
+
+            e.preventDefault();
+            e.stopPropagation();
+
+            // Get only the current product's quantity group
+            let quantityGroup = $(this).closest('.quantity-group');
+
+            // Get current product's quantity input
+            let qtyInput = quantityGroup.find('.qty');
+
+            let oldValue = parseInt(qtyInput.val()) || 1;
+            let totalinvent = parseInt(qtyInput.attr('maxlength')) || 999;
+
+            let newVal = oldValue;
+
+            if ($(this).hasClass('inc')) {
+
+                if (oldValue < totalinvent) {
+                    newVal = oldValue + 1;
+                }
+
+            } else if ($(this).hasClass('dec')) {
+
+                if (oldValue > 1) {
+                    newVal = oldValue - 1;
+                }
+            }
+
+            $.ajax({
+                url: '/change-cart-product-quantity',
+                method: 'POST',
+                data: {
+                    cartId: qtyInput.data('cart-id'),
+                    productId: qtyInput.data('product-id'),
+                    productVariantId: qtyInput.data('variant-id'),
+                    quantity: newVal
+                },
+                headers: {
+                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+                },
+                success: function(response) {
+                    if (response.success) {
+                        qtyInput.val(response.new_quantity);
+                        calculatePrice(response.userCart);
+                       // window.location.href = window.location.href; // Refresh the page to reflect changes
+                        // deliveryTimeEl.innerHTML = `<span>${data.message}</span>`;
+                    } else {
+                        // deliveryTimeEl.innerHTML = `<span style="color:red;">${response.message}</span>`;
+                    }
+                },
+                error: function(xhr) {
+                    console.error(xhr.responseText);
+                    // deliveryTimeEl.innerHTML = `<span style="color:red;">Invalid Pincode.</span>`;
+                }
+            });
+
         });
     </script>
 @endpush

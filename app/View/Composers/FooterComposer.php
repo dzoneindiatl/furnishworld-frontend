@@ -18,12 +18,13 @@ Class FooterComposer
         $fourthCategory = $data['fourthCategory'];
         $fifthCategory = $data['fifthCategory'];
         $ActiveCoupon = $data['ActiveCoupon'];
-
+        
         $facebook = Setting::select('id','value')->where('key','Social.facebook')->first();
         $instagram = Setting::select('id','value')->where('key','Social.instagram')->first(); 
         $pinterst = Setting::select('id','value')->where('key','Social.pinterest')->first(); 
         $youtube = Setting::select('id','value')->where('key','Social.youtube')->first(); 
         $cart = Cart::with('product')->where('user_id', Auth::guard('customer')->id())->get(); 
+
         $view->with([
             'firstCategory'=>$firstCategory,
             'secondCategory'=>$secondCategory,
@@ -31,7 +32,7 @@ Class FooterComposer
             'fourthCategory'=>$fourthCategory,
             'fifthCategory'=>$fifthCategory,
             'ActiveCoupon'=>$ActiveCoupon,
-            'facebook'=>$facebook,
+             'facebook'=>$facebook,
             'instagram' =>$instagram,
             'pinterst'=>$pinterst,
             'youtube'=>$youtube,

@@ -74,7 +74,6 @@ document.getElementById('customerSignin').addEventListener('submit', async funct
                     let input = form.querySelector(`[name="${key}"]`);
                     if (input) showError(input, result.errors[key][0]);
                 });
-                console.log(' login error ', result.errors);
                 document.getElementById('login-error').innerText = result.errors;
                 document.getElementById('login-error').style.display = 'block';
                 $btn.innerHTML = originalHtml;
@@ -188,8 +187,7 @@ document.getElementById('customerSignup').addEventListener('submit', async funct
         const result = await response.json();
         $btn.disabled = false;
         $btn.innerHTML = originalHtml;
-        console.log('result : ', result.errors);
-        if (result.errors) {  console.log('if');
+        if (result.errors) {  
             // Show validation or general errors
             $('.otp_message').html('');
             $('.register-otp').hide();
@@ -205,7 +203,7 @@ document.getElementById('customerSignup').addEventListener('submit', async funct
                 errorBox.style.display = 'block';
             }
             
-        } else {  console.log('else');
+        } else {
 
             // Redirect on success
             $('.user_id').val(result.user_id);
