@@ -24,6 +24,12 @@
                                          $firstImage = getActiveFrontImg($product->id, $activeVarientId);
                                          $secondImage = getActiveBackImg($product->id, $activeVarientId);
                                      }
+
+                                     $activeReviews = $product->reviews;
+                                     $reviewCount = $activeReviews->count();
+                                     $averageRating = $reviewCount
+                                         ? round($activeReviews->avg('rating'), 1)
+                                         : 0;
                                      ?>
                                      <li class="product-item product">
                                          <div class="product-wrap">
@@ -115,6 +121,15 @@
                                                          <a
                                                          href="{{ route('front-product.detail', ['product' => 'product', 'title' => productSlug($product->name) . '.html', 'sku' => $product->sku]) }}">{{ $product->name }}</a>
                                                     </h5>
+                                                    <div class="product-rating" aria-label="Rated {{ number_format($averageRating, 1) }} out of 5">
+                                                        <span class="product-rating-value">{{ number_format($averageRating, 1) }}</span>
+                                                        <span class="product-rating-stars">
+                                                            <span class="product-rating-stars-empty">★★★★★</span>
+                                                            <span class="product-rating-stars-fill"
+                                                                style="width: {{ ($averageRating / 5) * 100 }}%;">★★★★★</span>
+                                                        </span>
+                                                        <span class="product-rating-count">({{ $reviewCount }})</span>
+                                                    </div>
                                                     <div class="product-wishlist wishlist">
                                                          <span class="icon-top addtoWishList"
                                                              data-product-id="{{ $product->id }}">

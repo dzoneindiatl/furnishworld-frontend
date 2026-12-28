@@ -504,12 +504,11 @@ class DashboardController extends Controller
         UserReview::create([
             'product_id' => $validated['product_id'],
             'user_id' => Auth::guard('customer')->id(),
-            'name' => $validated['name'],
-            'email' => $validated['email'],
+            'title' => $validated['name'],
             'review' => $validated['review'],
             'rating' => $validated['rating'],
             'image' => $imagePath,
-            'is_active' => 0,
+            'is_active' => 1,
             'is_deleted' => 0,
         ]);
 

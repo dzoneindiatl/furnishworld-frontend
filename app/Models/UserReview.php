@@ -12,8 +12,6 @@ class UserReview extends Model
     protected $fillable = [
         'product_id',
         'user_id',
-        'name',
-        'email',
         'title',
         'review',
         'rating',

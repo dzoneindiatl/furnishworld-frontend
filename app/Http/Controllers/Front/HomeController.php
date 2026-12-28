@@ -454,7 +454,9 @@ class HomeController extends Controller
         $parent = '';
         $grandParent = '';
 
-        $DB = Product::select('id','name','slug','buying_price','selling_price','discount','discount_type','sku')->where('is_deleted', 0)
+        $DB = Product::select('id','name','slug','buying_price','selling_price','discount','discount_type','sku')
+            ->with('reviews')
+            ->where('is_deleted', 0)
             ->where('is_active', "1");
         $hasCategoryFilter = $request->filled('category_id') || $request->filled('sub_category_id') ||  $request->filled('sub_child_category_id');
         if (!$hasCategoryFilter) {

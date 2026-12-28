@@ -16,6 +16,39 @@
 .filter_sub_category.active > .filter_child_categories {
     display: block;
 }
+
+.product-rating {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 6px;
+    font-size: 13px;
+}
+
+.product-rating-value,
+.product-rating-count {
+    color: #333;
+}
+
+.product-rating-stars {
+    position: relative;
+    display: inline-block;
+    line-height: 1;
+    letter-spacing: 1px;
+}
+
+.product-rating-stars-empty {
+    color: #d8d8d8;
+}
+
+.product-rating-stars-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    color: #f5a623;
+}
 </style>
     <section class="site-content">
         <div class="offer-banner" bis_skin_checked="1">
