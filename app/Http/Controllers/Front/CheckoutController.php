@@ -401,7 +401,7 @@ class CheckoutController extends Controller
             ];
             return response()->json($resp);
        
-        } elseif ($request->payment_mode === 'payu') {
+            } elseif ($request->payment_mode === 'payu') {
             $payu = config('services.payu');
 
             if (empty($payu['key']) || empty($payu['salt']) || empty($payu['url'])) {
@@ -485,7 +485,6 @@ class CheckoutController extends Controller
                 '',
                 $payu['salt'],
             ];
-
 
             $fields['hash'] = hash('sha512', implode('|', $hashParts));
 

@@ -1,6 +1,5 @@
 @extends('front.layouts.app')
 @section('content')
-<style link="https://cdn.jsdelivr.net/npm/sweetalert2@11"></style>
 @php 
    $address = App\Models\Setting::where(['key' => 'Contact.address'])->first();
    $contact_number = App\Models\Setting::where(['key' => 'Contact.contact_number'])->first();

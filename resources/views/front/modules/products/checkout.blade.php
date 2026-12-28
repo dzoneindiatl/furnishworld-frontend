@@ -439,16 +439,15 @@
                                         </div>
                                         <div class="coupon">
                                             <label for="coupon_code">Apply Coupon Code</label>
-                                            <span class="coupon_error" role="alert"
-                                                style="display:block;color:red;font-size:16px;font-weight:bold;min-height:20px;"></span>
-                                            <div class="coupon-group">
-                                                <input type="text" name="coupon_code" class="form-control"
-                                                    id="coupon_code_input" value=""
-                                                    placeholder="Enter Your Coupon Code">
-                                                <button type="submit" class="btn btn-primary btn_apply_coup"
-                                                    id="apply-coupon-btn" name="apply_coupon"
-                                                    value="Apply coupon">Apply</button>
-                                            </div>
+                                            <!-- <span class="coupon_error" style="color:red;font-size:16px;font-weight:bold"></span>
+                                                                                                        <span class="coupon_success" style="color:green;font-size:16px;font-weight:bold"></span> -->
+                                          <div class="coupon-group">
+                                            <input type="text" name="coupon_code" class="form-control"
+                                                id="coupon_code_input" value="" placeholder="Enter Your Coupon Code">
+                                            <button type="submit" class="btn btn-primary btn_apply_coup"
+                                                id="apply-coupon-btn" name="apply_coupon"
+                                                value="Apply coupon">Apply</button>
+                                        </div>
                                         </div>
                                         <div class="cart-totals-table">
                                             <table class="shop-table">

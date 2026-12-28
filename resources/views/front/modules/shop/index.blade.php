@@ -164,7 +164,7 @@
                                         </div>
                                     </div>
                                 </div>
-                                <div class="filter_left_sidebar_box">
+                                {{-- <div class="filter_left_sidebar_box">
                                     <div class="inner_filter_sec">
                                         <h5 class="filter_tab_head">
                                             Colors
@@ -184,7 +184,7 @@
                                             </div>
                                         </div>
                                     </div>
-                                </div>
+                                </div> --}}
 
                             </div>
                         </div>

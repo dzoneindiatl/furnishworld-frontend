@@ -27,7 +27,7 @@
 <script type="text/javascript" src="{{asset('assets/front/tejap/js/slick.min.js') }}"></script>
 <script type="text/javascript" src="{{asset('assets/front/tejap/js/bootstrap.min.js') }}"></script>
 <script type="text/javascript" src="{{asset('assets/front/tejap/js/function.js') }}"></script>
-<script type="text/javascript" src="{{ asset('assets/front/js/product-details.js') }}"></script>
+<script type="text/javascript" src="{{ asset('assets/front/js/product-detail.js') }}"></script>
 <script>
     $('.wishlist_button').on('click',function(){
         if(isLoggedIn){

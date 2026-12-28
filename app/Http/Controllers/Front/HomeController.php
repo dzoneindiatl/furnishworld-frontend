@@ -422,200 +422,7 @@ class HomeController extends Controller
         } catch (\Throwable $e) {
             return response()->json(['error' => 'Something went wrong', 'message' => $e->getMessage()], 500);
         }
-    }
-
-    // public function productListing(Request $request, $slug)
-    // {
-    //     $isWishlisteddata = [];
-    //     $parent = '';
-    //     $grandParent = '';
-    //     $DB = Product::where('is_deleted', 0)
-    //         ->where('is_active', 1)
-    //         ->where('draf', false);
-        
-    //     if ($request->filled('sub_category_id')) {
-    //         $category = Category::where('id', $request->sub_category_id)
-    //         ->firstOrFail();
-
-    //     } elseif ($request->filled('category_id')) {
-
-    //         $category = Category::where('id', $request->category_id)
-    //             ->firstOrFail();
-
-    //     } else {
-
-    //         $category = Category::where('slug', $slug)
-    //             ->firstOrFail();
-    //     }
-
-       
-    //     $categoryType = "category";
-
-
-    //     $AllMainCategory = Category::select('id','name','slug','parent_id')->whereNull('parent_id')->where('is_active',1)->where('is_deleted',0)->get();
-    //     $allSubCategory =  Category::select('id','name','slug','parent_id')->where('is_active',1)->where('is_deleted',0)->whereIn('parent_id',$AllMainCategory->pluck('id'))->get();
-
-    //     $variants = Variant::where('is_active',1)->get(); 
-    //     $variantColor = VariantValue::whereIn('variant_id',$variants->pluck('id'))->get();  
-        
-    //     if (is_null($category->parent_id)) {
-    //         $DB->where('main_category_id', $category->id);
-    //         $categoriesData = Category::where("is_active", 1)->where("is_deleted", 0)->where('parent_id', $category->id)->get();
-    //     } 
-    //     else {
-    //         $parent = Category::find($category->parent_id);
-    //         if ($parent && is_null($parent->parent_id)) {
-    //             $DB->where(function ($q) use ($category) {
-    //                 $q->where('main_sub_category_id', $category->id)
-    //                 ->orWhere(function ($query) use ($category) {
-    //                     $query->whereNotNull('sub_category_id')
-    //                             ->whereRaw('JSON_VALID(sub_category_id)')
-    //                             ->whereJsonContains('sub_category_id', (string) $category->id);
-    //                 });
-    //             });
-
-    //             $categoriesData = Category::where("is_active", 1)->where("is_deleted", 0)->where('parent_id', $category->id)->get();
-    //         } else {
-    //             $grandParent = $parent ? Category::find($parent->parent_id) : null;
-                
-    //             $DB->where(function ($q) use ($category, $parent, $grandParent) {
-
-    //                 // Child category
-    //                 $q->where('main_child_category_id', $category->id)
-    //                 ->orWhere(function ($query) use ($category) {
-    //                     $query->whereNotNull('child_category_id')
-    //                             ->whereRaw('JSON_VALID(child_category_id)')
-    //                             ->whereJsonContains('child_category_id', (string) $category->id);
-    //                 });
-
-    //                 // Sub category constraint
-    //                 if ($parent) {
-    //                     $q->where(function ($qq) use ($parent) {
-    //                         $qq->where('main_sub_category_id', $parent->id)
-    //                         ->orWhereJsonContains('sub_category_id', (string) $parent->id);
-    //                     });
-    //                 }
-
-    //                 // Main category constraint
-    //                 if ($grandParent) {
-    //                     $q->where('main_category_id', $grandParent->id);
-    //                 }
-    //             });
-
-    //             $categoriesData = collect();
-    //         }
-    //     }
-
-
-    //     if($request->has('category_id')){
-    //         $DB->where('main_category_id',$request->category_id); 
-    //     }
-    //     if($request->has('sub_category_id')){
-    //         $DB->where('main_sub_category_id',$request->sub_category_id); 
-    //     }
-    //     if ($request->has('price_range')) {
-    //         if ($request->filled('price_range')) {
-    //             [$min, $max] = explode('-', $request->price_range);
-    //             $DB->whereBetween('selling_price', [
-    //                 (int) $min,
-    //                 (int) $max
-    //             ]);
-    //         }
-    //     }
-    //     if ($request->has('variantValuesColor')) {
-    //         $selectedVariantValuesColor = $request->input('variantValuesColor');
-    //         // Assuming you have a relation like getProductVariantValue() returning variant_value_ids
-    //         $DB->whereHas('getProductVariantValue', function ($query) use ($selectedVariantValuesColor) {
-    //             $query->where('variant_value_id', $selectedVariantValuesColor);
-    //         });
-    //     }
-    //     switch ($request->sortBy) 
-    //     {
-    //         case 'new_arrivals':
-    //             $DB->where('is_new_arrivals',1);
-    //             break;
-
-    //         case 'best_seller':
-    //             $DB->where('best_seller', 1);
-    //             break;
-
-    //         case 'featured':
-    //             $DB->where('is_featured', 1);
-    //             break;
-
-    //         case 'trending':
-    //             $DB->where('trending',1); 
-    //             break;
-
-    //         case 'high_low':
-    //             $DB->orderBy('selling_price', 'desc');
-    //             break;
-
-    //         default:
-    //             $DB->orderBy('product_order', 'ASC');
-    //             break;
-    //     }
-
-    //     // Pagination
-    //     $offset = $request->input('offset', 0);
-    //     $limit = $request->input('limit', config('Reading.records_per_page'));
-    //     $totalResults = (clone $DB)->count();
-    //     $results = $DB->take($limit)->offset($offset)->get();
-    //     $hasMore = ($offset + $results->count()) < $totalResults;
-    //     $variants = Variant::where("is_active", 1)->where("is_deleted", 0)->get();
-    //     if ($category->parent_id !== null) {
-    //         $parent = Category::find($category->parent_id);
-    //         $grandParent = $parent ? Category::find($parent->parent_id) : null;
-    //         $catAttributeIds = CategoryAttribute::where('category_id', $category->parent_id);
-    //         if ($grandParent) {
-    //             $catAttributeIds->orWhere('category_id', $grandParent->id);
-    //         }
-    //         $catAttributeIds = $catAttributeIds->pluck('attribute_id');
-    //     } else {
-    //         $catAttributeIds = CategoryAttribute::where('category_id', $category->id)
-    //             ->pluck('attribute_id');
-    //     }
-
-    //     $attributes = Attribute::whereIn('id', $catAttributeIds)
-    //         ->where('is_active', 1)
-    //         ->where('is_deleted', 0)
-    //         ->get();
-
-    //     $user = Auth::guard('customer')->user();
-    //     if ($user) {
-    //         $isWishlisteddata = Wishlist::where('user_id', $user->id)
-    //             ->pluck('product_id')
-    //             ->toArray();
-    //     }
-
-    //     if ($request->ajax()) {
-    //         return response()->json([
-    //             'html' => view("front.modules.shop.load_more_data", compact('results', 'isWishlisteddata', 'totalResults','category','grandParent','parent','categoryType','categoriesData','slug','variants','attributes','limit','allSubCategory','AllMainCategory','variantColor'))->render(),
-    //             'totalResults' => $totalResults,
-    //             'hasMore' => $hasMore,
-    //             'nextOffset' => $offset + $results->count(),
-    //         ]);
-    //     }
-        
-    //     // First page full response
-    //     return view("front.modules.shop.index", compact(
-    //         'results',
-    //         'categoriesData',
-    //         'totalResults',
-    //         'slug',
-    //         "variants",
-    //         'attributes',
-    //         'limit',
-    //         'category',
-    //         'categoryType',
-    //         'isWishlisteddata',
-    //         'parent',
-    //         'grandParent',
-    //         'AllMainCategory',
-    //         'allSubCategory',
-    //         'variantColor'
-    //     ));
-    // }
+    } 
 
 
 
@@ -698,28 +505,76 @@ class HomeController extends Controller
 
             $categoriesData = collect();
         }
-        $categoryIds = (array) $request->input('category_id', []);
+        $categoryIds = array_values(array_unique(array_filter(array_map(
+            'intval',
+            (array) $request->input('category_id', [])
+        ))));
+        $subCategoryIds = array_values(array_unique(array_filter(array_map(
+            'intval',
+            (array) $request->input('sub_category_id', [])
+        ))));
+        $subChildCategoryIds = array_values(array_unique(array_filter(array_map(
+            'intval',
+            (array) $request->input('sub_child_category_id', [])
+        ))));
 
-        if (!empty($categoryIds)) {
-            $DB->whereIn('main_category_id', $categoryIds);
+        if ($subChildCategoryIds && !$categoryIds && !$subCategoryIds) {
+            $subCategoryIds = Category::whereIn('id', $subChildCategoryIds)
+                ->pluck('parent_id')
+                ->filter()
+                ->unique()
+                ->values()
+                ->all();
+
+            $categoryIds = Category::whereIn('id', $subCategoryIds)
+                ->pluck('parent_id')
+                ->filter()
+                ->unique()
+                ->values()
+                ->all();
         }
 
-        $subCategoryIds = (array) $request->input('sub_category_id', []);
-        if (!empty($subCategoryIds)) {
-            $DB->where(function ($q) use ($subCategoryIds) {
-                $q->whereIn('main_sub_category_id',$subCategoryIds);
-                foreach ($subCategoryIds as $id) {
-                    $q->orWhereJsonContains('sub_category_id',(string) $id);
+        if (!empty($categoryIds)) {
+            $DB->where(function ($q) use ($categoryIds) {
+                $q->whereIn('main_category_id', $categoryIds);
+                foreach ($categoryIds as $id) {
+                    $q->orWhere(function ($json) use ($id) {
+                        $json->whereRaw('JSON_VALID(category_id)')
+                            ->where(function ($contains) use ($id) {
+                                $contains->whereJsonContains('category_id', $id)
+                                    ->orWhereJsonContains('category_id', (string) $id);
+                            });
+                    });
                 }
             });
         }
 
-        $subChildCategoryIds = (array) $request->input('sub_child_category_id',[]);
+        if (!empty($subCategoryIds)) {
+            $DB->where(function ($q) use ($subCategoryIds) {
+                $q->whereIn('main_sub_category_id', $subCategoryIds);
+                foreach ($subCategoryIds as $id) {
+                    $q->orWhere(function ($json) use ($id) {
+                        $json->whereRaw('JSON_VALID(sub_category_id)')
+                            ->where(function ($contains) use ($id) {
+                                $contains->whereJsonContains('sub_category_id', $id)
+                                    ->orWhereJsonContains('sub_category_id', (string) $id);
+                            });
+                    });
+                }
+            });
+        }
+
         if (!empty($subChildCategoryIds)) {
             $DB->where(function ($q) use ($subChildCategoryIds) {
                 $q->whereIn('main_child_category_id',$subChildCategoryIds);
                 foreach ($subChildCategoryIds as $id) {
-                    $q->orWhereJsonContains('child_category_id',(string) $id);
+                    $q->orWhere(function ($json) use ($id) {
+                        $json->whereRaw('JSON_VALID(child_category_id)')
+                            ->where(function ($contains) use ($id) {
+                                $contains->whereJsonContains('child_category_id', $id)
+                                    ->orWhereJsonContains('child_category_id', (string) $id);
+                            });
+                    });
                 }
             });
         }
@@ -1044,7 +899,7 @@ class HomeController extends Controller
         }
 
         $productcat = Category::where('id', $product->main_category_id)->first();
-
+$productcoupon = Coupon::where('is_active', 1)->first();
         $productDetailId = explode(',',$productcat->product_detail_manager); 
         $productDetailManager = ProductDetailManager::whereIn('id',$productDetailId)->select('id','section_name','content','order')->orderBy('order','asc')->get(); 
         
@@ -1053,7 +908,7 @@ class HomeController extends Controller
         
       
 
-        $productreview = Product::with(['reviews.user'])->where('sku', $sku)->where('is_active', "1")->first();
+        $productreview = Product::with('reviews')->where('sku', $sku)->where('is_active', "1")->first();
         $reviews = $productreview->reviews()->latest()->get();
         $productVariantSpecification = ProductVariantSpecialization::where('product_id',$product->id)->get(); 
 
@@ -1162,7 +1017,7 @@ class HomeController extends Controller
         $twitter = Setting::select('id','value')->where('key','Social.twitter')->first();        
        
       
-        return view('front.modules.shop.product-detail', compact('product', 'contactNumber', 'productChildCat', 'productcat', 'productSubCat', 'productvariants', 'related_products', 'bestproduct', 'releatedProduct', 'returnexchangeProduct', 'contactDetails', 'productVarientCom', 'isWishlisted', 'isWishlisteddata', 'categoryTaxes', 'productreview', 'recentlyViewedProducts','productVariantSpecification','facebook','instagram','pinterst','youtube','twitter','productDetailManager', 'best_seller_products'));
+        return view('front.modules.shop.product-detail', compact('product', 'contactNumber', 'productChildCat', 'productcat', 'productSubCat', 'productvariants', 'related_products', 'bestproduct', 'releatedProduct', 'returnexchangeProduct', 'contactDetails', 'productVarientCom', 'isWishlisted', 'isWishlisteddata', 'categoryTaxes', 'productreview', 'recentlyViewedProducts','productVariantSpecification','facebook','instagram','pinterst','youtube','twitter','productDetailManager', 'best_seller_products','productcoupon'));
     }
 /*
   public function viewBag()
@@ -1905,7 +1760,7 @@ public function checkoutBag(Request $request)
             }
             return redirect()->away($page->url);
         }
-
+        
         if($slug == 'about-us') {
             return view('front.modules.pages.about', compact('page'));
 
@@ -1913,7 +1768,7 @@ public function checkoutBag(Request $request)
             return view('front.modules.pages.contact', compact('page'));
 
         }
-
+        
         return view('front.modules.pages.index', compact('page', 'relatedSubcategories'));
     }
 

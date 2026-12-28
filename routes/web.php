@@ -68,6 +68,7 @@ Route::get('/get-cities/{state_id}', [App\Http\Controllers\Front\HomeController:
 Route::name('front-')->group(function () {
     Route::get('/', [App\Http\Controllers\Front\HomeController::class, 'index'])->name('home.index');
     Route::get('/shop/{categoryId?}/{subCategoryId?}/{childCategoryId?}', [App\Http\Controllers\Front\ShopController::class, 'index'])->name('shop.index');
+    Route::post('/add-review', [App\Http\Controllers\Front\DashboardController::class, 'addReview'])->name('user.addReview');
 
     Route::middleware(['GuestCustomer'])->group(function () {        
         Route::get('/login', [App\Http\Controllers\Front\Auth\AuthController::class, 'login'])->name('user.login');
@@ -131,7 +132,6 @@ Route::name('front-')->group(function () {
         Route::post('/cancel-order-submit', [OrderController::class, 'submitCancelOrder'])->name('cancel.order.submit');
         Route::post('/refund-submit', [OrderController::class, 'submitRefundRequest'])->name('refund.submit');
         
-        Route::post('/add-review', [App\Http\Controllers\Front\DashboardController::class, 'addReview'])->name('user.addReview');
         Route::post('/wishlist/toggle', [App\Http\Controllers\Front\DashboardController::class, 'toggle'])->name('addwish');
         Route::match(['get', 'post'], '/orders/generate-invoice/{id}', [OrderController::class, 'generateNewInvoice'])->name('orders.generate.invoice');
         Route::match(['post'], '/orders/generate-items-invoice', [OrderController::class, 'generateItemsInvoice'])->name('orders.generate.items.invoice');

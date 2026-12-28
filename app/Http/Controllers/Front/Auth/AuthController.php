@@ -50,6 +50,7 @@ class AuthController extends Controller
         }
     }
 
+
     public function postLogin(Request $request)
     {
         $request->replace($this->arrayStripTags($request->all()));
@@ -446,7 +447,7 @@ class AuthController extends Controller
 
         $data = [
             'USER_NAME' => $user->name,
-            'RESET_PASSWORD_LINK' => $resetLink,
+            'RESET_PASSWORD_LINK'      => $resetLink,
         ];
 
         $template = EmailHelper::getProcessedTemplate('forgot-password', $data);

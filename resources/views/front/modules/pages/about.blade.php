@@ -5,7 +5,7 @@
         <p class="fw-eyebrow">THE FURNISHWORLDS STORY</p>
         <h1>Spaces that feel<br><em>like home.</em></h1>
         <p class="fw-hero-copy">Thoughtfully made furniture for the moments, rituals and people that make a house your own.</p>
-        <a class="fw-button" href="contact-us.html">Let’s talk <span aria-hidden="true">→</span></a>
+        <a class="fw-button" href="/page/contact-us">Let’s talk <span aria-hidden="true">→</span></a>
     </div>
     <div class="fw-hero-note"><span>01</span> Made for living, made to last</div>
 </section>

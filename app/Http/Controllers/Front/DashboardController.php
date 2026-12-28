@@ -475,49 +475,45 @@ class DashboardController extends Controller
             return Redirect::route('front-user.addresses');
         }
     }
-    public function addReview(Request $request)
+     public function addReview(Request $request)
     {
-        $request->validate([
-            'product_id' => 'required|exists:products,id',
-            'title' => 'required|max:255',
-            'review' => 'required|max:5000',
-            'rating' => 'required|integer|min:1|max:5',
+        $validated = $request->validate([
+            'product_id' => ['required', 'integer', 'exists:products,id'],
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255'],
+            'review' => ['required', 'string', 'max:5000'],
+            'rating' => ['required', 'integer', 'between:1,5'],
+            'image' => ['nullable', 'image', 'max:5120'],
         ]);
-        $user = Auth::guard('customer')->user();
 
-        $uploadedImages = [];
-
+        $imagePath = null;
         if ($request->hasFile('image')) {
+            $image = $request->file('image');
+            $folderName = strtoupper(date('M') . date('Y')) . '/';
+            $folderPath = config('constant.REVIEW_IMAGE_ROOT_PATH') . $folderName;
 
-            $uploadedImages = [];
-
-            foreach ($request->file('image') as $image) {
-                $extension = $image->getClientOriginalExtension();
-                $originalName = $image->getClientOriginalName();
-                $fileName = time() . '-' . uniqid() . '.' . $extension;
-
-                $folderName = strtoupper(date('M') . date('Y')) . "/";
-                $folderPath = Config('constant.REVIEW_IMAGE_ROOT_PATH') . $folderName;
-
-                if (!File::exists($folderPath)) {
-                    File::makeDirectory($folderPath, 0777, true);
-                }
-
-                if ($image->move($folderPath, $fileName)) {
-                    $uploadedImages[] = $folderName . $fileName;
-                }
+            if (!File::exists($folderPath)) {
+                File::makeDirectory($folderPath, 0777, true);
             }
+
+            $fileName = \Illuminate\Support\Str::uuid()->toString() . '.' . $image->extension();
+            $image->move($folderPath, $fileName);
+            $imagePath = json_encode([$folderName . $fileName]);
         }
+
         UserReview::create([
-            'product_id' => $request->product_id,
-            'user_id' => $user->id, // optional
-            'title' => $request->title,
-            'review' => $request->review,
-            'rating' => $request->rating,
-            'image' => json_encode($uploadedImages),
+            'product_id' => $validated['product_id'],
+            'user_id' => Auth::guard('customer')->id(),
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'review' => $validated['review'],
+            'rating' => $validated['rating'],
+            'image' => $imagePath,
+            'is_active' => 0,
+            'is_deleted' => 0,
         ]);
 
-        return redirect()->back()->with('success', 'Review submitted successfully!');
+        return redirect()->back()->with('success', 'Review submitted successfully and is awaiting approval.');
     }
 
 

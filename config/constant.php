@@ -70,7 +70,7 @@ return [
 	'IMAGE_URL'                       => $FRONT_WEBSITE_URL . 'public/img/',
 
 	'REVIEW_IMAGE_ROOT_PATH'          => $BASE_PATH_IMAGE . 'uploads/reviews/',
-	'REVIEW_IMAGE_URL'          => $FRONT_WEBSITE_URL . '/public/uploads/reviews/',
+	'REVIEW_IMAGE_URL'          => $FRONT_WEBSITE_URL . 'uploads/reviews/',
 
 
 	'ACL' => [
